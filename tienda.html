@@ -18,7 +18,7 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 <main class="wrap"><a href="index.html" class="eyebrow">← Inicio</a>
 <div class="row heading"><h1>Elige tu <span>regalo.</span></h1><input type="search" id="search" placeholder="Buscar producto o diseño…" aria-label="Buscar productos"></div>
 <div class="filters" id="filters"><button class="filter" data-id="all" aria-pressed="true">Todo</button><button class="filter" data-id="ropa">Playeras</button><button class="filter" data-id="regalos">Tazas</button><button class="filter" data-id="papeleria">Papelería y detalles</button><button class="filter" data-id="fav">♥ Favoritos</button></div>
-<p id="status" role="status"></p><div class="grid" id="list"></div>
+<p id="sync" role="status">Cargando catálogo…</p><p id="changes" role="status"></p><p id="status" role="status"></p><div class="grid" id="list"></div>
 <p>¿Tienes un diseño propio? <a class="ask" href="https://wa.me/5217776149962">Escríbenos por WhatsApp ↗</a></p></main>
 <dialog id="detail" aria-labelledby="name"><form id="config">
 <div class="row"><h2 id="name"></h2><button type="button" class="close" aria-label="Cerrar">×</button></div>
@@ -32,31 +32,30 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 <p>Confirmamos diseño, disponibilidad, envío y pago por WhatsApp. Para solicitar tu pedido, envía el mensaje que se abrirá.</p>
 <a class="btn" id="send" target="_blank" rel="noopener">Pedir por WhatsApp ↗</a></div>
 <button class="btn secondary closeCart" style="margin-top:10px">Seguir comprando</button></dialog>
-<script>
-const products=[['ropa','Playera personalizada','playera.png',180,'Elige talla, color y comparte tu diseño.'],['regalos','Taza personalizada','taza.png',180,'Un detalle para acompañar cada mañana.'],['papeleria','Pack de stickers','stickers.png',120,'Dale tu sello a tus objetos y regalos.'],['papeleria','Etiquetas personalizadas','etiquetas.png',150,'Detalles con nombre propio para tus proyectos.'],['papeleria','Invitaciones','invitaciones.png',250,'Una primera impresión para tu celebración.'],['papeleria','Papelería personalizada','papeleria.png',200,'Tu idea también puede vivir en papel.']];
-
-for(let i=1;i<=27;i++){
- const n=String(i).padStart(2,'0');
- products.push(['ropa','Playera personalizada '+n,'playeras/playera_'+n+'.jpg',180,products[0][4]]);
-}
+<script src="catalogo.js"></script><script>
+let products={},order=[];
 const $=id=>document.getElementById(id);
 const money=n=>'$'+n.toLocaleString('es-MX')+' MXN';
 const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function read(key){try{const a=JSON.parse(localStorage.getItem(key));if(Array.isArray(a))return a}catch{}return []}
-let cart=read('ohana-order-v1').filter(x=>x&&Number.isInteger(x.i)&&products[x.i]&&Number.isInteger(x.q)&&x.q>0&&x.q<=99&&typeof x.detail==='string');
-const fav=new Set(read('ohana-fav-v1'));
+function restore(k){
+ try{if(localStorage.getItem(k+'2')!==null)return read(k+'2')}catch{}
+ return read(k+'1').map(x=>typeof x==='number'?legacy[x]:{...x,i:legacy[x?.i]});
+}
+let cart=restore('ohana-order-v').filter(x=>x&&Number.isInteger(x.i)&&Number.isInteger(x.q)&&x.q>0&&x.q<=99&&typeof x.detail==='string');
+const fav=new Set(restore('ohana-fav-v').filter(Number.isInteger));
 let filter='all',current=0;
 function save(){
  $('basket').textContent='Carrito ('+cart.reduce((a,x)=>a+x.q,0)+')';
- try{localStorage.setItem('ohana-order-v1',JSON.stringify(cart));localStorage.setItem('ohana-fav-v1',JSON.stringify([...fav]))}catch{}
+ try{localStorage.setItem('ohana-order-v2',JSON.stringify(cart));localStorage.setItem('ohana-fav-v2',JSON.stringify([...fav]))}catch{}
 }
 function show(){
  const query=clean($('search').value.trim());
  let count=0;
- $('list').innerHTML=products.map(([cat,name,file,price],i)=>{
+ $('list').innerHTML=order.map(i=>{const [cat,name,file,price]=products[i];
  if(filter!=='all'&&!(filter==='fav'?fav.has(i):filter===cat)||!clean(name).includes(query))return '';
  count++;
- return '<article class="card"><button class="choose" data-open="'+i+'"><span class="product-image"><img loading="lazy" src="assets/'+file+'" alt="'+name+'"></span><span class="card-body"><span class="title">'+name+'</span><span class="card-bottom"><span class="price">'+money(price)+'</span><span class="ask">Personalizar →</span></span></span></button><button class="heart" aria-label="Favorito '+name+'" aria-pressed="'+fav.has(i)+'" data-fav="'+i+'">'+(fav.has(i)?'♥':'♡')+'</button></article>'
+ return '<article class="card"><button class="choose" data-open="'+i+'"><span class="product-image"><img loading="lazy" src="'+esc(file)+'" alt="'+esc(name)+'"></span><span class="card-body"><span class="title">'+esc(name)+'</span><span class="card-bottom"><span class="price">'+money(price)+'</span><span class="ask">Ver producto →</span></span></span></button><button class="heart" aria-label="Favorito '+esc(name)+'" aria-pressed="'+fav.has(i)+'" data-fav="'+i+'">'+(fav.has(i)?'♥':'♡')+'</button></article>'
  }).join('');
  $('status').textContent=count?count+(count===1?' producto':' productos')+' · Precios de referencia en MXN':filter==='fav'&&!fav.size?'Toca el corazón de un producto para guardarlo aquí.':'Sin resultados. Prueba otra búsqueda o categoría.';
 }
@@ -79,18 +78,19 @@ function openProduct(i){
  const [cat,name,file,price,desc]=products[i];
  $('config').reset();
  $('name').textContent=name;
- $('photo').src='assets/'+file;$('photo').alt=name;
+ $('photo').src=file;$('photo').alt=name;
  $('desc').textContent=desc+' '+money(price)+' por unidad.';
+ $('note').parentElement.hidden=!products[i][5];
  $('options').hidden=cat!=='ropa';
  $('price').textContent=money(price);$('detail').showModal();
 }
 $('qty').oninput=()=>{$('price').textContent=$('qty').validity.valid?money(products[current][3]*Number($('qty').value)):''};
 $('config').onsubmit=e=>{
  e.preventDefault();
- const detail=[products[current][0]==='ropa'?'Talla '+$('size').value+' · '+$('color').value:'',$('note').value.trim()].filter(Boolean).join(' · ');
+ const detail=[products[current][0]==='ropa'?'Talla '+$('size').value+' · '+$('color').value:'',products[current][5]?$('note').value.trim():''].filter(Boolean).join(' · ');
  const q=Number($('qty').value);
  const match=cart.find(x=>x.i===current&&x.detail===detail&&x.q+q<=99);
- if(match)match.q+=q;else cart.push({i:current,q,detail});
+ if(match)match.q+=q;else cart.push({i:current,q,detail,price:products[current][3]});
  $('detail').close();renderCart();$('cart').showModal();
 };
 function renderCart(){
@@ -100,10 +100,10 @@ function renderCart(){
  let sum=0,msg=['¡Hola, OHANA SUBLIM! Me gustaría confirmar este pedido:'];
  cart.forEach(({i,q,detail},j)=>{
  const [,name,file,price]=products[i];
- sum+=price*q;
+ sum+=Math.round(price*100)*q;
  msg.push(q+' × '+name+(detail?' ('+detail+')':'')+' — '+money(price*q));
  const row=document.createElement('div');row.className='line';
- row.innerHTML='<div class="row"><img alt="" src="assets/'+file+'"><b>'+name+'</b><strong>'+money(price*q)+'</strong></div><small></small><div class="row"><button aria-label="Restar unidad" '+(q===1?'disabled':'')+'>−</button>'+q+'<button aria-label="Sumar unidad" '+(q===99?'disabled':'')+'>+</button><button class="remove">Quitar</button></div>';
+ row.innerHTML='<div class="row"><img alt="" src="'+esc(file)+'"><b>'+esc(name)+'</b><strong>'+money(price*q)+'</strong></div><small></small><div class="row"><button aria-label="Restar unidad" '+(q===1?'disabled':'')+'>−</button>'+q+'<button aria-label="Sumar unidad" '+(q===99?'disabled':'')+'>+</button><button class="remove">Quitar</button></div>';
  row.querySelector('small').textContent=detail;
  const [minus,plus,del]=row.querySelectorAll('button');
  minus.onclick=()=>{cart[j].q--;renderCart()};
@@ -111,15 +111,37 @@ function renderCart(){
  del.onclick=()=>{cart.splice(j,1);renderCart()};
  $('items').append(row);
  });
- $('total').textContent=money(sum);
- msg.push('Entrega: '+$('delivery').value,'Subtotal estimado: '+money(sum),'¿Me confirman el precio final y el tiempo de entrega?');
+ $('total').textContent=money(sum/100);
+ msg.push('Entrega: '+$('delivery').value,'Subtotal estimado: '+money(sum/100),'¿Me confirman el precio final y el tiempo de entrega?');
  $('send').href='https://wa.me/5217776149962?text='+encodeURIComponent(msg.join('\n'));
 }
 $('basket').onclick=()=>{renderCart();$('cart').showModal()};
 $('delivery').onchange=renderCart;
 document.querySelectorAll('.close,.closeCart').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-show();save();
-const id=new URLSearchParams(location.search).get('producto');
-const start=products.findIndex(p=>p[2].split('.')[0]===id);
-if(start>=0)openProduct(start);
+let first=true;
+$('basket').disabled=true;
+watchCatalog(rows=>{
+ const previous=products;
+ products=Object.fromEntries(rows);
+ order=[...rows.keys()];
+ const changed=cart.some(x=>!products[x.i]||x.price!==products[x.i][3]);
+ cart=cart.filter(x=>products[x.i]).map(x=>({...x,price:products[x.i][3]}));
+ for(const id of fav)if(!rows.has(id))fav.delete(id);
+ if($('detail').open&&JSON.stringify(previous[current])!==JSON.stringify(products[current])){
+  $('detail').close();
+  $('changes').textContent='El producto cambió. Revisa su disponibilidad y precio.';
+ }
+ if(changed)$('changes').textContent='Actualizamos el carrito con los precios y productos disponibles.';
+ $('basket').disabled=false;
+ show();renderCart();
+ if(first){
+  first=false;
+  const id=new URLSearchParams(location.search).get('producto');
+  if(!id)return;
+  const start=Number(id)||({taza:101,stickers:102,etiquetas:103,invitaciones:104,papeleria:105})[id];
+  if(rows.has(start))openProduct(start);
+  else if(id==='playera')document.querySelector('[data-id="ropa"]').click();
+  else $('changes').textContent='Este producto ya no está disponible.';
+ }
+});
 </script></body></html>

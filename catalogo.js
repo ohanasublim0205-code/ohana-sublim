@@ -20,7 +20,7 @@ async function catalog(){
    if(r.active!==true)continue;
    const id=Number(r.id),price=Number(r.price);
    if(!Number.isSafeInteger(id)||id<=0||!Number.isFinite(price)||price<=0||typeof r.name!=='string'||rows.has(id))throw Error('Producto inválido');
-   const cat=r.category==='Playeras y ropa'?'ropa':r.category==='Tazas y termos'?'regalos':'papeleria';
+   const cat=r.category==='Playeras y ropa'?'ropa':r.category==='Tazas y termos'?'regalos':r.category==='Etiquetas y stickers'?'etiquetas':r.category==='Invitaciones'?'invitaciones':'papeleria';
    rows.set(id,[cat,r.name,photo(r),price,r.description||'',r.editable===true]);
   }
   if(page.length<500)return rows;

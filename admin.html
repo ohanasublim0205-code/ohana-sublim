@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://lotefvfottgpofehemve.supabase.co; img-src 'self' blob: https://lotefvfottgpofehemve.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Administración · OHANA SUBLIM</title><link rel="icon" href="assets/ohana-logo.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top left,#13223b,transparent 55%),radial-gradient(ellipse at bottom right,#301333,transparent 55%),#080918;color:#fafaff;font:16px/1.5 Arial,sans-serif;min-height:100vh;color-scheme:dark}
+main{max-width:1110px;margin:auto;padding:22px 5% 70px}header,.row,nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px}header,.between{justify-content:space-between}header{padding-bottom:20px;border-bottom:1px solid #363953;letter-spacing:1px}img{width:54px;height:54px;object-fit:contain;border-radius:9px}a,summary{color:#50defb;cursor:pointer;text-decoration:none}a:hover{text-decoration:underline}p,small,label{color:#c3c6dc}small{font-size:14px}h1,h2,h3,p{margin:8px 0 16px}h1{font-size:36px;line-height:1.1;letter-spacing:-1.4px}h2{font-size:26px}strong{color:#5de1ff}button,input,select,textarea{font:inherit;border-radius:10px;border:1px solid #414764;background:#0d1022;padding:11px;color:white;max-width:100%}button{cursor:pointer;font-weight:bold;padding:10px 16px}button:hover,:focus-visible{outline:2px solid #5de1ff}button:disabled{opacity:.55;cursor:wait}.primary,nav .on{background:#ff36be;color:#100719;border-color:transparent}label{display:block;margin:12px 0}label input:not([type=checkbox]),textarea,label select{display:block;width:100%;margin-top:5px}input[type=checkbox]{accent-color:#ff36be;width:18px;height:18px;vertical-align:middle}
+article,dialog,#login{border:1px solid #363953;border-radius:18px;background:#12152a;padding:20px;margin:12px auto;overflow-wrap:anywhere}#login{max-width:435px;padding:clamp(20px,4vw,37px);margin:9vh auto}#login button{width:100%;margin-top:12px}#login small{display:block;margin-top:16px}.tag{color:#5de1ff;font-size:12px;letter-spacing:2px;font-weight:bold}nav{margin:24px 0}.grow{flex:1;min-width:140px}.badge{padding:4px 10px;border-radius:16px;background:#292e48;font-size:14px}.paid{background:#134438;color:#b3ffdc}.pending{color:#ffda90}.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.stats article{margin:0}.stats b{font-size:24px;display:block}dialog{width:min(500px,95vw);max-height:92dvh;margin:auto}dialog::backdrop{background:#030412d9}summary{padding-top:12px}#notice,[role=alert]{color:#ffd691}#notice:not(:empty){position:sticky;top:0;background:#10132a;padding:10px;z-index:2}#thumb{width:108px;height:90px}#report article{margin-bottom:10px}[hidden]{display:none!important}@media(max-width:560px){header{font-size:13px}main{padding:14px}button{padding:10px 12px;font-size:14px}article{padding:14px}.row,nav{gap:8px}h1{font-size:30px}}
+</style></head>
+<body><main><header><a href="./index.html" class="row"><img src="assets/ohana-logo.png" alt=""><b>OHANA SUBLIM</b></a><a href="tienda.html">Ver tienda ↗</a><button hidden id="exit">Salir</button></header>
+<form id="login" method="post"><div class="tag">ACCESO PRIVADO</div><h1>Administración</h1><p>Ingresa con tu cuenta de administrador de OHANA SUBLIM.</p>
+<label>Correo electrónico<input id="mail" type="email" autocomplete="username" required></label>
+<label>Contraseña<input id="pass" type="password" autocomplete="current-password" required></label>
+<div role="alert" id="error"></div><button class="primary" id="enter">Iniciar sesión →</button><small>La sesión se cierra al recargar o salir del panel.</small></form>
+<section hidden id="panel"><nav><button data-tab="orders" class="on">Pedidos</button><button data-tab="products">Productos</button><button data-tab="report">Ventas</button></nav>
+<div class="row between"><h2 id="heading">Pedidos</h2><button id="refresh">Actualizar</button></div>
+<div id="notice" role="status"></div><small id="syncAt"></small>
+<div class="row" id="tools"><input class="grow" id="find" type="search" aria-label="Buscar"><select id="filter" aria-label="Filtrar"></select><button id="add" hidden class="primary">+ Nuevo producto</button></div>
+<div id="period" hidden><div class="row"><label>Desde<input type="date" id="from"></label><label>Hasta<input type="date" id="until"></label></div><small>Por fecha de pedido en Ciudad de México. Excluye las pruebas identificadas con la palabra PRUEBA. Los importes son brutos, antes de comisiones.</small></div>
+<div id="list"></div></section>
+<dialog id="edit"><form id="productForm" method="post"><div class="row between"><h2 id="editTitle">Producto</h2><button type="button" id="cancel">Cerrar</button></div>
+<label>Nombre<input name="name" maxlength="120" required></label><div class="row"><label class="grow">Precio en MXN<input name="price" type="number" min="0.01" max="999999" step=".01" required></label><label class="grow">Orden<input type="number" name="sort_order" min="0" max="2147483647" required></label></div>
+<label>Categoría<select name="category"></select></label><label>Descripción<textarea name="description" rows="2" maxlength="1000"></textarea></label>
+<img id="thumb" alt="Foto del producto"><label>Foto JPG, PNG o WebP de hasta 5 MB<input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<label><input type="checkbox" name="active"> Visible en la tienda y la app</label><label><input type="checkbox" name="editable"> Permitir personalización</label>
+<p id="editError" role="alert"></p><button class="primary" id="save">Guardar producto</button></form></dialog></main>
+<script src="catalogo.js?v=2"></script><script>
+'use strict';
+const $=id=>document.getElementById(id),money=n=>Number(n).toLocaleString('es-MX',{currency:'MXN',style:'currency'}), html=v=>esc(v??'');
+const cats=['Playeras y ropa','Tazas y termos','Etiquetas y stickers','Invitaciones','Papelería'];
+const stages=['Recibido','En preparación','Personalizando','Enviado','Entregado'];
+const options=(a,v)=>a.map(x=>'<option '+(x===v?'selected':'')+'>'+html(x)+'</option>').join('');
+const zone='America/Mexico_City',day=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:zone}).format(new Date(d));
+const test=o=>/^PRUEBA\b/i.test(o.customer_name.trim());
+let token='',orders=[],products=[],tab='orders',timer,expiry,generation=0,loading=false,busy=false,editing,preview;
+async function api(path,method='GET',data,auth=token){
+ if(!auth&&!path.startsWith('/auth/v1/token')&&path!=='/functions/v1/mercadopago-check-payment')throw Error('Inicia sesión.');
+ const headers={apikey:publicKey};
+ if(auth)headers.Authorization='Bearer '+auth;
+ if(method!=='GET')headers['Content-Type']=data instanceof File?data.type:'application/json';
+ if(/^\/rest\/v1\/(products|orders)\?/.test(path)&&method!=='GET')headers.Prefer='return=representation';
+ const r=await fetch(base+path,{method,headers,body:data instanceof File?data:JSON.stringify(data),cache:'no-store',signal:AbortSignal.timeout(30000)});
+ if(!r.ok){
+  if(r.status===401&&auth&&auth===token)logout('Tu sesión venció. Vuelve a entrar.');
+  throw Error(path.startsWith('/auth/v1/token')?'Revisa tu correo y contraseña.':'No se pudo completar la operación. Actualiza y revisa tus permisos.');
+ }
+ const s=await r.text();return s?JSON.parse(s):null;
+}
+function logout(msg=''){
+ const old=token;token='';generation++;clearInterval(timer);clearTimeout(expiry);
+ if(old)api('/auth/v1/logout?scope=local','POST',{},old).catch(()=>{});
+ orders=[];products=[];editing=null;loading=busy=false;
+ $('list').replaceChildren();$('edit').close();$('productForm').reset();$('login').reset();
+ $('find').value='';$('save').disabled=$('cancel').disabled=false;
+ $('panel').hidden=$('exit').hidden=true;$('login').hidden=false;$('error').textContent=msg;
+ $('notice').textContent=$('syncAt').textContent='';$('refresh').disabled=false;
+}
+$('exit').onclick=()=>logout();
+window.addEventListener('pagehide',()=>{if(token)logout()});
+$('login').onsubmit=async e=>{
+ e.preventDefault();$('enter').disabled=true;$('error').textContent='Comprobando acceso…';
+ try{
+ const s=await api('/auth/v1/token?grant_type=password','POST',{email:$('mail').value.trim(),password:$('pass').value},'');
+ if(!s?.access_token||await api('/rest/v1/rpc/ohana_is_admin','POST',{},s.access_token)!==true){
+ if(s?.access_token)api('/auth/v1/logout?scope=local','POST',{},s.access_token).catch(()=>{});
+ throw Error('Esta cuenta no tiene permiso de administrador.');
+ }
+ token=s.access_token;generation++;$('login').hidden=true;$('panel').hidden=$('exit').hidden=false;
+ expiry=setTimeout(()=>logout('Sesión finalizada. Vuelve a entrar.'),Math.max(1,(s.expires_in||3600)-20)*1000);
+ timer=setInterval(()=>{if(!document.hidden&&!$('edit').open&&!document.querySelector('details[open]'))refresh()},30000);
+ switchTab('orders');await refresh();
+ }catch(err){$('error').textContent=err.message}finally{$('pass').value='';$('enter').disabled=false}
+};
+async function allRows(table,sort){
+ const rows=[],session=generation;
+ for(let i=0;;i+=500){
+ const page=await api('/rest/v1/'+table+'?select=*&order='+sort+'&limit=500&offset='+i);
+ if(session!==generation||!Array.isArray(page))throw Error('Sesión finalizada.');
+ rows.push(...page);if(page.length<500)return rows;
+ }
+}
+async function refresh(){
+ if(!token||loading||busy)return;
+ const g=generation;loading=true;$('refresh').disabled=true;$('notice').textContent='Actualizando…';
+ try{
+ const data=await Promise.all([allRows('orders','created_at.desc,id.desc'),allRows('products','sort_order.asc,id.asc')]);
+ if(g!==generation)return;
+ [orders,products]=data;render();$('notice').textContent='';$('syncAt').textContent='Última actualización · '+new Date().toLocaleTimeString('es-MX');
+ }catch(e){if(g===generation)$('notice').textContent='No se pudo actualizar. '+e.message}
+ finally{if(g===generation){loading=false;$('refresh').disabled=false}}
+}
+$('refresh').onclick=()=>refresh();
+function switchTab(key){
+ tab=key;document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===key);if(b.dataset.tab===key)$('heading').textContent=b.textContent});
+ $('tools').hidden=key==='report';$('period').hidden=key!=='report';$('add').hidden=key!=='products';
+ $('find').value='';$('find').placeholder=key==='orders'?'Folio, cliente o teléfono':'Nombre del producto';
+ $('filter').innerHTML=options(key==='orders'?['Todos','Pendiente','Pagado','Pruebas',...stages]:['Todos','Visibles','Ocultos',...cats]);
+ render();
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+for(const id of ['filter','find','from','until'])$(id).oninput=render;
+$('until').value=day(Date.now());$('from').value=$('until').value.slice(0,8)+'01';
+function report(){
+ const a=$('from').value,b=$('until').value;
+ if(a&&b&&a>b)return '<p>Revisa el intervalo de fechas.</p>';
+ const rows=orders.filter(o=>!test(o)&&(!a||day(o.created_at)>=a)&&(!b||day(o.created_at)<=b));
+ const paid=rows.filter(o=>o.payment_status==='Pagado'),pending=rows.filter(o=>o.payment_status==='Pendiente');
+ const sum=arr=>money(arr.reduce((n,o)=>n+Math.round(o.total*100),0)/100);
+ return '<div class="stats">'+[['Cobrado',sum(paid)],['Pedidos pagados',paid.length],['Pendiente',sum(pending)],['Pedidos totales',rows.length]].map(([k,v])=>'<article>'+k+'<b>'+v+'</b></article>').join('')+'</div><h3>Cobrado por método</h3>'+([...new Set(paid.map(o=>o.payment_method))].map(m=>'<article class="row between">'+html(m)+'<strong>'+sum(paid.filter(o=>o.payment_method===m))+'</strong></article>').join('')||'<p>Sin pagos registrados en este periodo.</p>');
+}
+function orderCard(o,i){
+ const address=[o.street,o.exterior_number,o.interior_number,o.colonia,o.city,o.state,o.postal_code,o.references_text].filter(Boolean).join(', ');
+ const items=(Array.isArray(o.items)?o.items:[]).map(x=>'<li>'+html(x?.qty)+' × '+html(x?.name)+' · '+money(x?.price)+' c/u<br><small>'+html([x?.size,x?.shirtColor,x?.notes].filter(Boolean).join(' · '))+'</small></li>').join('');
+ return '<article data-index="'+i+'"><div class="row between"><strong>'+html(o.folio)+'</strong><b>'+money(o.total)+'</b></div><b>'+html(o.customer_name)+'</b> · <small>'+new Date(o.created_at).toLocaleString('es-MX',{timeZone:zone})+'</small><div class="row"><span class="badge">'+html(o.order_status)+'</span><span class="badge '+(o.payment_status==='Pagado'?'paid':'pending')+'">'+html(o.payment_method)+' · '+html(o.payment_status)+'</span></div><details><summary>Ver pedido y gestionar</summary><p>'+html([o.phone,o.email].filter(Boolean).join(' · '))+'<br>'+html(o.delivery_method)+' '+html(address)+'</p><ul>'+items+'</ul><div class="row"><select aria-label="Estado del pedido">'+options(stages,o.order_status)+'</select><button data-act="stage">Guardar estado</button>'+
+ (o.payment_method==='Mercado Pago'?'<button data-act="verify">Verificar con Mercado Pago</button>':o.payment_status==='Pendiente'&&!test(o)?'<button data-act="paid" class="primary">Confirmar pago</button>':'')+'</div></details></article>';
+}
+function render(){
+ if(!token)return;
+ const f=$('filter').value,q=$('find').value.trim().toLowerCase();
+ if(tab==='report'){$('list').innerHTML=report();return}
+ const rows=tab==='orders'?orders.map((o,i)=>{
+ if(f&&f!=='Todos'&&f!==o.order_status&&f!==o.payment_status&&!(f==='Pruebas'&&test(o)))return '';
+ return [o.folio,o.customer_name,o.phone].join(' ').toLowerCase().includes(q)?orderCard(o,i):'';
+ }):products.map((p,i)=>{
+ if(!p.name.toLowerCase().includes(q)||f&&f!=='Todos'&&f!==p.category&&f!==(p.active?'Visibles':'Ocultos'))return '';
+ return '<article class="row" data-index="'+i+'"><img loading="lazy" alt="" src="'+html(photo(p))+'"><div class="grow"><b>'+html(p.name)+'</b><br><small>'+html(p.category)+' · '+(p.active?'Visible':'Oculto')+'</small></div><strong>'+money(p.price)+'</strong><button data-act="edit">Editar</button><button data-act="toggle">'+(p.active?'Ocultar':'Mostrar')+'</button></article>';
+ });
+ $('list').innerHTML=rows.join('')||'<p>Sin resultados.</p>';
+}
+async function write(fn){
+ if(busy||loading||!token){$('notice').textContent='Espera a que termine la actualización.';return}
+ const g=generation;busy=true;$('notice').textContent='Procesando…';$('save').disabled=$('cancel').disabled=true;
+ let ok=false;
+ try{await fn();ok=true}
+ catch(e){if(g===generation)($('edit').open?$('editError'):$('notice')).textContent=e.message+' Revisa los datos antes de repetir.'}
+ finally{if(g===generation){busy=false;$('save').disabled=$('cancel').disabled=false}}
+ if(ok&&g===generation){$('edit').close();await refresh();if(!$('notice').textContent)$('notice').textContent='Actualización completada.'}
+}
+async function patch(table,id,fields,guard=''){
+ const result=await api('/rest/v1/'+table+'?id=eq.'+encodeURIComponent(id)+guard,'PATCH',fields);
+ if(result?.length!==1)throw Error('El registro cambió o no tienes permiso.');
+}
+$('list').onclick=e=>{
+ const b=e.target.closest('[data-act]');if(!b||busy||loading)return;
+ const card=b.closest('article'),i=Number(card.dataset.index),act=b.dataset.act;
+ if(tab==='products'){
+ const p=products[i];
+ if(act==='edit')return edit(p);
+ if(act==='toggle'&&confirm('¿'+(p.active?'Ocultar':'Mostrar')+' «'+p.name+'» en la tienda y en la app?'))write(()=>patch('products',p.id,{active:!p.active},'&active=eq.'+p.active));
+ return;
+ }
+ const o=orders[i];
+ if(act==='stage'){
+ const v=card.querySelector('select').value;
+ if(stages.includes(v)&&v!==o.order_status&&confirm('¿Cambiar '+o.folio+' a '+v+'?'))write(()=>patch('orders',o.id,{order_status:v},'&order_status=eq.'+encodeURIComponent(o.order_status)));
+ }
+ if(act==='paid'&&o.payment_method!=='Mercado Pago'&&!test(o)&&confirm('¿Ya verificaste que recibiste '+money(o.total)+' MXN por '+o.folio+'? Confirma solo después de revisar el depósito.'))write(()=>patch('orders',o.id,{payment_status:'Pagado'},'&payment_status=eq.Pendiente'));
+ if(act==='verify'&&o.payment_method==='Mercado Pago')write(()=>api('/functions/v1/mercadopago-check-payment','POST',{order_id:o.folio,payment_id:o.mercado_pago_payment_id||null},''));
+};
+const form=$('productForm'),fields=form.elements;
+function edit(p){
+ if(busy||loading)return;
+ editing=p;form.reset();$('editError').textContent='';$('editTitle').textContent=p?'Editar producto':'Nuevo producto';
+ fields.namedItem('category').innerHTML=options(cats,p?.category);
+ for(const k of ['name','description','price','sort_order'])fields.namedItem(k).value=p?.[k]??(k==='sort_order'?1000:'');
+ for(const k of ['active','editable'])fields.namedItem(k).checked=p?.[k]??true;
+ $('thumb').src=p?photo(p):'assets/ohana-logo.png';$('file').required=!p;$('edit').showModal();
+}
+$('add').onclick=()=>edit(null);$('cancel').onclick=()=>$('edit').close();
+$('edit').oncancel=e=>{if(busy)e.preventDefault()};
+$('file').onchange=()=>{
+ const f=$('file').files[0];if(preview)URL.revokeObjectURL(preview);
+ $('thumb').src=f?(preview=URL.createObjectURL(f)):editing?photo(editing):'assets/ohana-logo.png';
+};
+form.onsubmit=e=>{
+ e.preventDefault();
+ const p=editing,f=$('file').files[0],d=Object.fromEntries(new FormData(form));
+ const product={name:d.name.trim(),price:Number(d.price),category:d.category,sort_order:Number(d.sort_order),description:d.description.trim(),active:!!d.active,editable:!!d.editable,image_key:p?.image_key||null,image_url:p?.image_url||null};
+ $('editError').textContent='';
+ if(!product.name||!cats.includes(product.category)||(!p&&!f)){$('editError').textContent='Revisa el nombre, categoría y fotografía.';return}
+ write(async()=>{
+ const g=generation;
+ if(f){
+ const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[f.type];
+ if(!ext||f.size>5242880||!f.size)throw Error('Elige una foto JPG, PNG o WebP de hasta 5 MB.');
+ await $('thumb').decode();
+ if(g!==generation)return;
+ const path='/ohana-product-images/products/'+crypto.randomUUID()+'.'+ext;
+ await api('/storage/v1/object'+path,'POST',f);
+ if(g!==generation)return;
+ product.image_url=base+'/storage/v1/object/public'+path;product.image_key=null;
+ }
+ if(p)await patch('products',p.id,product);
+ else if((await api('/rest/v1/products?select=id','POST',product))?.length!==1)throw Error('No se confirmó el registro.');
+ });
+};
+</script></body></html>

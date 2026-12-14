@@ -2,12 +2,39 @@ const prefPath='/functions/v1/mercadopago-create-preference';
 const checkPath='/functions/v1/mercadopago-check-payment';
 const receiptKey='ohana-receipt-v1';
 let sending=false,snapshot='',receiptData=null;
-const amount=()=>cart.reduce((sum,x)=>sum+Math.round(x.price*100)*x.q,0)/100;
+let coupon='',pct=0;
+const cents=p=>Math.max(1,Math.round(Math.round(p*100)*(100-pct)/100));
+function resetPromo(){coupon='';pct=0;if($('discount'))$('discount').textContent=''}
+if($('coupon')){
+ $('coupon').oninput=resetPromo;
+ $('applyCoupon').onclick=async()=>{
+  if(sending)return;
+  resetPromo();
+  const c=$('coupon').value.trim().toUpperCase();
+  if(!c)return;
+  try{const rate=await post('/rest/v1/rpc/ohana_discount',{c});
+   if(sending||!$('pay').open||c!==$('coupon').value.trim().toUpperCase())return;
+   if(!rate){$('discount').textContent='Cupón no válido';return}
+   pct=rate;coupon=c;
+   $('discount').textContent='Descuento '+pct+' % · Total a pagar sin envío '+money(amount());
+  }catch{$('discount').textContent='No se pudo validar el cupón.'}
+ };
+ async function track(){
+  const ticket=location.hash.slice(8);
+  if(!/^#pedido=[0-9a-f]{32}$/.test(location.hash))return;
+  $('tracking').hidden=false;$('trackStatus').textContent='Consultando…';
+  try{const d=await post('/rest/v1/rpc/ohana_track',{ticket});
+   if(ticket===location.hash.slice(8))$('trackStatus').textContent=d?d.folio+' · '+d.status+' · Pago: '+d.payment:'Pedido no encontrado.';
+  }catch{$('trackStatus').textContent='No se pudo consultar el pedido.'}
+ }
+ $('trackRefresh').onclick=track;window.addEventListener('hashchange',track);track();
+}
+const amount=()=>cart.reduce((sum,x)=>sum+cents(x.price)*x.q,0)/100;
 function itemsForApp(){
  return cart.map(x=>{
   const [cat,name,,price]=products[x.i];
   const variant=cat==='ropa'&&/^Talla (CH|M|G|XG) · (Blanco|Negro|Rojo|Azul|Rosa)(?: · |$)/.exec(x.detail);
-  return {id:x.i,name,price,qty:x.q,size:variant?variant[1]:'',shirtColor:variant?variant[2]:'',notes:variant?x.detail.slice(variant[0].length):x.detail};
+  return {id:x.i,name,price:cents(price)/100,coupon,qty:x.q,size:variant?variant[1]:'',shirtColor:variant?variant[2]:'',notes:variant?x.detail.slice(variant[0].length):x.detail};
  });
 }
 function paymentURL(raw){
@@ -28,6 +55,11 @@ function transferPayload(o){
 }
 function present(r){
  receiptData=r;
+ if($('trackLink')){
+ $('trackLink').hidden=!/^[a-f0-9]{32}$/.test(r.tracking);
+ $('trackLink').href='#pedido='+r.tracking;
+ $('trackLink').onclick=()=>{$('receipt').close();setTimeout(()=>$('tracking').scrollIntoView(),50)}
+ }
  try{sessionStorage.setItem(receiptKey,JSON.stringify(r))}catch{}
  const mp=r.method==='Mercado Pago',url=paymentURL(r.url);
  $('lastPurchase').hidden=false;
@@ -67,10 +99,10 @@ function hints(){
 $('method').onchange=hints;
 $('buy').onclick=()=>{
  if(!cart.length)return;
- snapshot=JSON.stringify(itemsForApp());
+ resetPromo();if($('coupon'))$('coupon').value='';snapshot=JSON.stringify(cart);
  const ship=$('delivery').selectedIndex===1;
  $('address').hidden=$('address').disabled=!ship;
- $('summaryPay').textContent=$('delivery').value+' · Total de productos '+money(amount())+(ship?'. Envío no incluido. Confirma el costo por WhatsApp antes de pagar.':'');
+ $('summaryPay').textContent=$('delivery').value+' · Subtotal antes de descuentos '+money(amount())+(ship?'. Envío no incluido. Confirma el costo por WhatsApp antes de pagar.':'');
  $('payError').textContent='';
  hints();$('cart').close();$('pay').showModal();
 };
@@ -89,13 +121,17 @@ $('payForm').onsubmit=async e=>{
  try{
   const fresh=await catalog();
   const items=itemsForApp();
-  if(!items.length||JSON.stringify(items)!==snapshot||items.some(x=>JSON.stringify(fresh.get(x.id))!==JSON.stringify(products[x.id]))){
+  if(!items.length||JSON.stringify(cart)!==snapshot||items.some(x=>JSON.stringify(fresh.get(x.id))!==JSON.stringify(products[x.id]))){
    $('payError').textContent='El carrito cambió. Vuelve al carrito y actualiza la página para revisar los productos.';return;
   }
+  if($('coupon')&&$('coupon').value.trim()&&!coupon){$('payError').textContent='Aplica tu cupón o borra el código.';return}
+  if(coupon&&await post('/rest/v1/rpc/ohana_discount',{c:coupon})!==pct){resetPromo();$('payError').textContent='El cupón cambió. Vuelve a aplicarlo.';return}
+  if(items.some(x=>fresh.get(x.id)[6]!=null&&items.filter(i=>i.id===x.id).reduce((s,i)=>s+i.qty,0)>fresh.get(x.id)[6])){$('payError').textContent='Existencias insuficientes. Reduce las cantidades.';return}
+  const tracking=crypto.randomUUID().replaceAll('-','');items[0].tracking=tracking;
   const id='WEB-'+crypto.randomUUID().replaceAll('-','').slice(0,16).toUpperCase();
   const {customer:name,...rest}=fields;
   const o={id,createdAt:new Date().toISOString(),customer:{name,...rest},items,total:amount(),deliveryMethod:$('delivery').value,paymentMethod:method,status:'Recibido',paymentStatus:'Pendiente'};
-  pending={id,total:o.total,method,unknown:true};
+  pending={tracking,id,total:o.total,method,unknown:true};
   try{sessionStorage.setItem(receiptKey,JSON.stringify(pending))}catch{}
   $('payError').textContent='Registrando pedido…';
   if(method==='Mercado Pago'){

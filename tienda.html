@@ -16,7 +16,7 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 .group{grid-column:1/-1;font-size:26px;letter-spacing:-.6px;margin:18px 0 0;color:var(--cyan)}#pay .btn,#receipt .btn{margin-top:10px}#pay fieldset{border:1px solid var(--line);border-radius:12px;min-width:0}#payError{color:var(--cyan)}#folio{overflow-wrap:anywhere}button:disabled{opacity:.6;cursor:wait}#lastPurchase{margin-left:12px}#payForm label{min-width:0}</style></head><body>
 <header><nav class="wrap"><a class="brand" href="./index.html"><img src="assets/ohana-logo.png" alt="">OHANA SUBLIM</a><button class="btn" id="basket">Carrito (0)</button></nav></header>
 <main class="wrap"><a href="index.html" class="eyebrow">← Inicio</a>
-<button hidden id="lastPurchase" class="filter">Consultar último pedido</button><div class="row heading"><h1>Tienda<span>.</span></h1><input type="search" id="search" placeholder="Buscar producto o diseño…" aria-label="Buscar productos"></div>
+<div id="tracking" hidden role="status"><p id="trackStatus"></p><button class="filter" id="trackRefresh">Actualizar seguimiento</button></div><button hidden id="lastPurchase" class="filter">Consultar último pedido</button><div class="row heading"><h1>Tienda<span>.</span></h1><input type="search" id="search" placeholder="Buscar producto o diseño…" aria-label="Buscar productos"></div>
 <div class="filters" id="filters"><button class="filter" data-id="all" aria-pressed="true">Todo</button><button class="filter" data-id="ropa">Playeras y ropa</button><button class="filter" data-id="regalos">Tazas y termos</button><button class="filter" data-id="etiquetas">Etiquetas y stickers</button><button class="filter" data-id="invitaciones">Invitaciones</button><button class="filter" data-id="papeleria">Papelería</button><button class="filter" data-id="fav">♥ Favoritos</button></div>
 <p id="sync" role="status">Cargando catálogo…</p><p id="changes" role="status"></p><p id="status" role="status"></p><div class="grid" id="list"></div>
 <p>¿Tienes un diseño propio? <a class="ask" href="https://wa.me/5217776149962">Escríbenos por WhatsApp ↗</a></p></main>
@@ -35,7 +35,7 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 <button class="btn secondary closeCart" style="margin-top:10px">Seguir comprando</button></dialog>
 <dialog id="pay" aria-labelledby="payTitle"><form id="payForm">
 <div class="row"><h2 id="payTitle">Finalizar pedido</h2><button type="button" class="close" aria-label="Cerrar">×</button></div>
-<p id="summaryPay"></p>
+<p id="summaryPay"></p><label>Cupón opcional<input id="coupon" maxlength="24" autocomplete="off"></label><button type="button" class="filter" id="applyCoupon">Aplicar cupón</button><p aria-live="polite" id="discount"></p>
 <label>Nombre completo<input name="customer" required maxlength="100" autocomplete="name" pattern=".*\S.*"></label>
 <label>WhatsApp (10 dígitos)<input type="tel" name="phone" required pattern="[0-9]{10}" maxlength="10" inputmode="numeric" autocomplete="tel-national"></label>
 <label>Correo electrónico (opcional)<input name="email" type="email" maxlength="160" autocomplete="email"></label>
@@ -54,12 +54,12 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 </form></dialog>
 
 <dialog id="receipt" aria-labelledby="receiptTitle"><div class="row"><h2 id="receiptTitle">Tu pedido</h2><button class="close" aria-label="Cerrar">×</button></div>
-<strong id="folio"></strong><p id="resultPay" role="status"></p>
+<strong id="folio"></strong><p><a id="trackLink" style="color:var(--cyan)" hidden>Seguimiento privado · guarda este enlace ↗</a></p><p id="resultPay" role="status"></p>
 <div id="wire" hidden></div>
 <a class="btn" target="_blank" rel="noopener noreferrer" id="mpLink" hidden>Ir a Mercado Pago ↗</a>
 <button id="verifyPay" class="btn secondary" hidden>Consultar estado del pago</button>
 <a class="btn secondary" target="_blank" rel="noopener noreferrer" id="contactOrder">Consultar por WhatsApp ↗</a></dialog>
-<script src="catalogo.js?v=2"></script><script>
+<script src="catalogo.js?v=850"></script><script>
 let products={},order=[];
 const $=id=>document.getElementById(id);
 const money=n=>'$'+n.toLocaleString('es-MX')+' MXN';
@@ -111,7 +111,7 @@ function openProduct(i){
  $('config').reset();
  $('name').textContent=name;
  $('photo').src=file;$('photo').alt=name;
- $('desc').textContent=desc+' '+money(price)+' por unidad.';
+ $('desc').textContent=(products[i][6]!=null?'Disponibles: '+products[i][6]+'. ':'')+desc+' '+money(price)+' por unidad.';
  $('note').parentElement.hidden=!products[i][5];
  $('options').hidden=cat!=='ropa';
  $('price').textContent=money(price);$('detail').showModal();
@@ -176,4 +176,4 @@ watchCatalog(rows=>{
   else $('changes').textContent='Este producto ya no está disponible.';
  }
 });
-</script><script src="pedidos.js"></script></body></html>
+</script><script src="pedidos.js?v=850"></script></body></html>

@@ -7,7 +7,7 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top left,#13223b,transparent 55%),radial-gradient(ellipse at bottom right,#301333,transparent 55%),#080918;color:#fafaff;font:16px/1.5 Arial,sans-serif;min-height:100vh;color-scheme:dark}
 main{max-width:1110px;margin:auto;padding:22px 5% 70px}header,.row,nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px}header,.between{justify-content:space-between}header{padding-bottom:20px;border-bottom:1px solid #363953;letter-spacing:1px}img{width:54px;height:54px;object-fit:contain;border-radius:9px}a,summary{color:#50defb;cursor:pointer;text-decoration:none}a:hover{text-decoration:underline}p,small,label{color:#c3c6dc}small{font-size:14px}h1,h2,h3,p{margin:8px 0 16px}h1{font-size:36px;line-height:1.1;letter-spacing:-1.4px}h2{font-size:26px}strong{color:#5de1ff}button,input,select,textarea{font:inherit;border-radius:10px;border:1px solid #414764;background:#0d1022;padding:11px;color:white;max-width:100%}button{cursor:pointer;font-weight:bold;padding:10px 16px}button:hover,:focus-visible{outline:2px solid #5de1ff}button:disabled{opacity:.55;cursor:wait}.primary,nav .on{background:#ff36be;color:#100719;border-color:transparent}label{display:block;margin:12px 0}label input:not([type=checkbox]),textarea,label select{display:block;width:100%;margin-top:5px}input[type=checkbox]{accent-color:#ff36be;width:18px;height:18px;vertical-align:middle}
 article,dialog,#login{border:1px solid #363953;border-radius:18px;background:#12152a;padding:20px;margin:12px auto;overflow-wrap:anywhere}#login{max-width:435px;padding:clamp(20px,4vw,37px);margin:9vh auto}#login button{width:100%;margin-top:12px}#login small{display:block;margin-top:16px}.tag{color:#5de1ff;font-size:12px;letter-spacing:2px;font-weight:bold}nav{margin:24px 0}.grow{flex:1;min-width:140px}.badge{padding:4px 10px;border-radius:16px;background:#292e48;font-size:14px}.paid{background:#134438;color:#b3ffdc}.pending{color:#ffda90}.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.stats article{margin:0}.stats b{font-size:24px;display:block}dialog{width:min(500px,95vw);max-height:92dvh;margin:auto}dialog::backdrop{background:#030412d9}summary{padding-top:12px}#notice,[role=alert]{color:#ffd691}#notice:not(:empty){position:sticky;top:0;background:#10132a;padding:10px;z-index:2}#thumb{width:108px;height:90px}#report article{margin-bottom:10px}[hidden]{display:none!important}@media(max-width:560px){header{font-size:13px}main{padding:14px}button{padding:10px 12px;font-size:14px}article{padding:14px}.row,nav{gap:8px}h1{font-size:30px}}
-</style></head>
+#ticket{display:none}@media print{body main{display:none}body,#ticket{background:white;color:black}#ticket{display:block;padding:20px;overflow-wrap:anywhere;white-space:pre-wrap;font:16px/1.6 sans-serif}}</style></head>
 <body><main><header><a href="./index.html" class="row"><img src="assets/ohana-logo.png" alt=""><b>OHANA SUBLIM</b></a><a href="tienda.html">Ver tienda ↗</a><button hidden id="exit">Salir</button></header>
 <form id="login" method="post"><div class="tag">ACCESO PRIVADO</div><h1>Administración</h1><p>Ingresa con tu cuenta de administrador de OHANA SUBLIM.</p>
 <label>Correo electrónico<input id="mail" type="email" autocomplete="username" required></label>
@@ -15,16 +15,16 @@ article,dialog,#login{border:1px solid #363953;border-radius:18px;background:#12
 <div role="alert" id="error"></div><button class="primary" id="enter">Iniciar sesión →</button><small>La sesión se cierra al recargar o salir del panel.</small></form>
 <section hidden id="panel"><nav><button data-tab="orders" class="on">Pedidos</button><button data-tab="products">Productos</button><button data-tab="report">Ventas</button></nav>
 <div class="row between"><h2 id="heading">Pedidos</h2><button id="refresh">Actualizar</button></div>
-<div id="notice" role="status"></div><small id="syncAt"></small>
+<div class="row"><button id="notify">Activar avisos en este navegador</button><strong id="newOrders" role="status"></strong></div><small>Revisión cada 30 segundos con el panel abierto. Pulsa Actualizar para ver los cambios.</small><div id="notice" role="status"></div><small id="syncAt"></small>
 <div class="row" id="tools"><input class="grow" id="find" type="search" aria-label="Buscar"><select id="filter" aria-label="Filtrar"></select><button id="add" hidden class="primary">+ Nuevo producto</button></div>
-<div id="period" hidden><div class="row"><label>Desde<input type="date" id="from"></label><label>Hasta<input type="date" id="until"></label></div><small>Por fecha de pedido en Ciudad de México. Excluye las pruebas identificadas con la palabra PRUEBA. Los importes son brutos, antes de comisiones.</small></div>
+<div id="period" hidden><details><summary>Cupones de descuento</summary><form id="addCode" class="row"><label>Código<input id="code" maxlength="24" pattern="[A-Za-z0-9_\-]{3,24}" required></label><label>Descuento (%)<input id="pct" type="number" min="1" max="90" required></label><button>Crear y activar</button></form><div id="codes" class="row"></div></details><div class="row"><label>Desde<input type="date" id="from"></label><label>Hasta<input type="date" id="until"></label></div><small>Por fecha de pedido en Ciudad de México. Excluye las pruebas identificadas con la palabra PRUEBA. Los importes son brutos, antes de comisiones.</small></div>
 <div id="list"></div></section>
 <dialog id="edit"><form id="productForm" method="post"><div class="row between"><h2 id="editTitle">Producto</h2><button type="button" id="cancel">Cerrar</button></div>
-<label>Nombre<input name="name" maxlength="120" required></label><div class="row"><label class="grow">Precio en MXN<input name="price" type="number" min="0.01" max="999999" step=".01" required></label><label class="grow">Orden<input type="number" name="sort_order" min="0" max="2147483647" required></label></div>
+<label>Existencias · deja vacío para ilimitadas<input type="number" min="0" max="999999999" name="stock"></label><label>Nombre<input name="name" maxlength="120" required></label><div class="row"><label class="grow">Precio en MXN<input name="price" type="number" min="0.01" max="999999" step=".01" required></label><label class="grow">Orden<input type="number" name="sort_order" min="0" max="2147483647" required></label></div>
 <label>Categoría<select name="category"></select></label><label>Descripción<textarea name="description" rows="2" maxlength="1000"></textarea></label>
 <img id="thumb" alt="Foto del producto"><label>Foto JPG, PNG o WebP de hasta 5 MB<input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
 <label><input type="checkbox" name="active"> Visible en la tienda y la app</label><label><input type="checkbox" name="editable"> Permitir personalización</label>
-<p id="editError" role="alert"></p><button class="primary" id="save">Guardar producto</button></form></dialog></main>
+<p id="editError" role="alert"></p><button class="primary" id="save">Guardar producto</button></form></dialog></main><div id="ticket"></div>
 <script src="catalogo.js?v=2"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),money=n=>Number(n).toLocaleString('es-MX',{currency:'MXN',style:'currency'}), html=v=>esc(v??'');
@@ -47,7 +47,24 @@ async function api(path,method='GET',data,auth=token){
  }
  const s=await r.text();return s?JSON.parse(s):null;
 }
-function logout(msg=''){
+let known=null;
+ function notify(rows){
+ if(known){const count=rows.filter(x=>!known.has(x.id)).length;
+ if(count){const msg='Pedidos nuevos: '+count;$('newOrders').textContent=msg;
+ try{if(Notification.permission==='granted')new Notification('OHANA SUBLIM',{body:msg})}catch{}}}
+ known=new Set(rows.map(o=>o.id))
+ }
+ $('notify').onclick=async()=>{try{if(await Notification.requestPermission()==='granted'){$('notify').textContent='Avisos activados';return}}catch{}$('notify').textContent='Avisos solo en el panel'};
+ async function coupons(){
+ const g=generation;
+ try{const rows=await api('/rest/v1/ohana_coupons?select=*&order=code');
+ if(g!==generation)return;
+ $('codes').replaceChildren(...rows.map(c=>{const b=document.createElement('button');b.textContent=c.code+' · '+c.percent+'% · '+(c.active?'Desactivar':'Activar');
+ b.onclick=()=>write(async()=>{await api('/rest/v1/ohana_coupons?code=eq.'+encodeURIComponent(c.code),'PATCH',{active:!c.active});await coupons()});return b}))
+ }catch{if(g===generation)$('codes').textContent='No se pudieron consultar los cupones.'}}
+ $('addCode').onsubmit=e=>{e.preventDefault();write(async()=>{await api('/rest/v1/ohana_coupons','POST',{code:$('code').value.toUpperCase(),percent:+$('pct').value});$('addCode').reset();await coupons()})};
+ function logout(msg=''){
+ known=null;$('ticket').textContent=$('codes').textContent=$('newOrders').textContent='';$('addCode').reset();
  const old=token;token='';generation++;clearInterval(timer);clearTimeout(expiry);
  if(old)api('/auth/v1/logout?scope=local','POST',{},old).catch(()=>{});
  orders=[];products=[];editing=null;loading=busy=false;
@@ -68,7 +85,9 @@ $('login').onsubmit=async e=>{
  }
  token=s.access_token;generation++;$('login').hidden=true;$('panel').hidden=$('exit').hidden=false;
  expiry=setTimeout(()=>logout('Sesión finalizada. Vuelve a entrar.'),Math.max(1,(s.expires_in||3600)-20)*1000);
- timer=setInterval(()=>{if(!document.hidden&&!$('edit').open&&!document.querySelector('details[open]'))refresh()},30000);
+ timer=setInterval(async()=>{if(!document.hidden&&!$('edit').open&&!document.querySelector('details[open]'))return refresh();
+ if(loading||busy||!known)return;const g=generation;
+ try{const rows=await api('/rest/v1/orders?select=id&order=created_at.desc&limit=100');if(g===generation&&known){const ids=new Set([...known,...rows.map(o=>o.id)]);notify(rows);known=ids}}catch{}},30000);
  switchTab('orders');await refresh();
  }catch(err){$('error').textContent=err.message}finally{$('pass').value='';$('enter').disabled=false}
 };
@@ -86,12 +105,12 @@ async function refresh(){
  try{
  const data=await Promise.all([allRows('orders','created_at.desc,id.desc'),allRows('products','sort_order.asc,id.asc')]);
  if(g!==generation)return;
- [orders,products]=data;render();$('notice').textContent='';$('syncAt').textContent='Última actualización · '+new Date().toLocaleTimeString('es-MX');
+ [orders,products]=data;notify(orders);if(tab==='report')coupons();render();$('notice').textContent='';$('syncAt').textContent='Última actualización · '+new Date().toLocaleTimeString('es-MX');
  }catch(e){if(g===generation)$('notice').textContent='No se pudo actualizar. '+e.message}
  finally{if(g===generation){loading=false;$('refresh').disabled=false}}
 }
-$('refresh').onclick=()=>refresh();
-function switchTab(key){
+$('refresh').onclick=()=>{$('newOrders').textContent='';refresh()};
+function switchTab(key){if(key==='report')coupons();
  tab=key;document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===key);if(b.dataset.tab===key)$('heading').textContent=b.textContent});
  $('tools').hidden=key==='report';$('period').hidden=key!=='report';$('add').hidden=key!=='products';
  $('find').value='';$('find').placeholder=key==='orders'?'Folio, cliente o teléfono':'Nombre del producto';
@@ -112,7 +131,7 @@ function report(){
 function orderCard(o,i){
  const address=[o.street,o.exterior_number,o.interior_number,o.colonia,o.city,o.state,o.postal_code,o.references_text].filter(Boolean).join(', ');
  const items=(Array.isArray(o.items)?o.items:[]).map(x=>'<li>'+html(x?.qty)+' × '+html(x?.name)+' · '+money(x?.price)+' c/u<br><small>'+html([x?.size,x?.shirtColor,x?.notes].filter(Boolean).join(' · '))+'</small></li>').join('');
- return '<article data-index="'+i+'"><div class="row between"><strong>'+html(o.folio)+'</strong><b>'+money(o.total)+'</b></div><b>'+html(o.customer_name)+'</b> · <small>'+new Date(o.created_at).toLocaleString('es-MX',{timeZone:zone})+'</small><div class="row"><span class="badge">'+html(o.order_status)+'</span><span class="badge '+(o.payment_status==='Pagado'?'paid':'pending')+'">'+html(o.payment_method)+' · '+html(o.payment_status)+'</span></div><details><summary>Ver pedido y gestionar</summary><p>'+html([o.phone,o.email].filter(Boolean).join(' · '))+'<br>'+html(o.delivery_method)+' '+html(address)+'</p><ul>'+items+'</ul><div class="row"><select aria-label="Estado del pedido">'+options(stages,o.order_status)+'</select><button data-act="stage">Guardar estado</button>'+
+ return '<article data-index="'+i+'"><div class="row between"><strong>'+html(o.folio)+'</strong><b>'+money(o.total)+'</b></div><b>'+html(o.customer_name)+'</b> · <small>'+new Date(o.created_at).toLocaleString('es-MX',{timeZone:zone})+'</small><div class="row"><span class="badge">'+html(o.order_status)+'</span><span class="badge '+(o.payment_status==='Pagado'?'paid':'pending')+'">'+html(o.payment_method)+' · '+html(o.payment_status)+'</span></div><details><summary>Ver pedido y gestionar</summary><p>'+html([o.phone,o.email].filter(Boolean).join(' · '))+'<br>'+html(o.delivery_method)+' '+html(address)+'</p><ul>'+items+'</ul><div class="row"><select aria-label="Estado del pedido">'+options(stages,o.order_status)+'</select><button data-act="print">Ticket / Guardar PDF</button><button data-act="stage">Guardar estado</button>'+
  (o.payment_method==='Mercado Pago'?'<button data-act="verify">Verificar con Mercado Pago</button>':o.payment_status==='Pendiente'&&!test(o)?'<button data-act="paid" class="primary">Confirmar pago</button>':'')+'</div></details></article>';
 }
 function render(){
@@ -124,7 +143,7 @@ function render(){
  return [o.folio,o.customer_name,o.phone].join(' ').toLowerCase().includes(q)?orderCard(o,i):'';
  }):products.map((p,i)=>{
  if(!p.name.toLowerCase().includes(q)||f&&f!=='Todos'&&f!==p.category&&f!==(p.active?'Visibles':'Ocultos'))return '';
- return '<article class="row" data-index="'+i+'"><img loading="lazy" alt="" src="'+html(photo(p))+'"><div class="grow"><b>'+html(p.name)+'</b><br><small>'+html(p.category)+' · '+(p.active?'Visible':'Oculto')+'</small></div><strong>'+money(p.price)+'</strong><button data-act="edit">Editar</button><button data-act="toggle">'+(p.active?'Ocultar':'Mostrar')+'</button></article>';
+ return '<article class="row" data-index="'+i+'"><img loading="lazy" alt="" src="'+html(photo(p))+'"><div class="grow"><b>'+html(p.name)+'</b><br><small>'+html(p.category)+' · '+(p.stock==null?'Sin límite':(p.stock<=3?'⚠ ':'')+'Existencias: '+Number(p.stock))+' · '+(p.active?'Visible':'Oculto')+'</small></div><strong>'+money(p.price)+'</strong><button data-act="edit">Editar</button><button data-act="toggle">'+(p.active?'Ocultar':'Mostrar')+'</button></article>';
  });
  $('list').innerHTML=rows.join('')||'<p>Sin resultados.</p>';
 }
@@ -151,6 +170,9 @@ $('list').onclick=e=>{
  return;
  }
  const o=orders[i];
+ if(act==='print'){
+ $('ticket').textContent=['OHANA SUBLIM',o.folio,day(o.created_at),o.order_status,o.payment_method+' · '+o.payment_status,'',...o.items.map(x=>x.qty+' × '+x.name+'   '+money(x.qty*x.price)),'','Total '+money(o.total)+' MXN','Resumen de pedido · No es factura fiscal.'].join('\n');
+ window.print();return}
  if(act==='stage'){
  const v=card.querySelector('select').value;
  if(stages.includes(v)&&v!==o.order_status&&confirm('¿Cambiar '+o.folio+' a '+v+'?'))write(()=>patch('orders',o.id,{order_status:v},'&order_status=eq.'+encodeURIComponent(o.order_status)));
@@ -163,7 +185,7 @@ function edit(p){
  if(busy||loading)return;
  editing=p;form.reset();$('editError').textContent='';$('editTitle').textContent=p?'Editar producto':'Nuevo producto';
  fields.namedItem('category').innerHTML=options(cats,p?.category);
- for(const k of ['name','description','price','sort_order'])fields.namedItem(k).value=p?.[k]??(k==='sort_order'?1000:'');
+ for(const k of ['name','description','price','sort_order','stock'])fields.namedItem(k).value=p?.[k]??(k==='sort_order'?1000:'');
  for(const k of ['active','editable'])fields.namedItem(k).checked=p?.[k]??true;
  $('thumb').src=p?photo(p):'assets/ohana-logo.png';$('file').required=!p;$('edit').showModal();
 }
@@ -191,7 +213,10 @@ form.onsubmit=e=>{
  if(g!==generation)return;
  product.image_url=base+'/storage/v1/object/public'+path;product.image_key=null;
  }
- if(p)await patch('products',p.id,product);
+ const stock=d.stock===''?null:Number(d.stock);
+ const changed=stock!==(p?.stock??null);
+ if(changed)product.stock=stock;
+ if(p)await patch('products',p.id,product,changed?'&stock='+(p.stock==null?'is.null':'eq.'+p.stock):'');
  else if((await api('/rest/v1/products?select=id','POST',product))?.length!==1)throw Error('No se confirmó el registro.');
  });
 };

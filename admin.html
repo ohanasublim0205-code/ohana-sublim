@@ -15,7 +15,7 @@ article,dialog,#login{border:1px solid #363953;border-radius:18px;background:#12
 <div role="alert" id="error"></div><button class="primary" id="enter">Iniciar sesión →</button><small>La sesión se cierra al recargar o salir del panel.</small></form>
 <section hidden id="panel"><nav><button data-tab="orders" class="on">Pedidos</button><button data-tab="products">Productos</button><button data-tab="report">Ventas</button></nav>
 <div class="row between"><h2 id="heading">Pedidos</h2><button id="refresh">Actualizar</button></div>
-<div class="row"><button id="notify">Activar avisos en este navegador</button><strong id="newOrders" role="status"></strong></div><small>Revisión cada 30 segundos con el panel abierto. Pulsa Actualizar para ver los cambios.</small><div id="notice" role="status"></div><small id="syncAt"></small>
+<div class="row"><button id="notify">Activar avisos en este navegador</button><strong id="newOrders" role="status"></strong></div><small>Revisión cada 30 segundos con el panel abierto. Pulsa Actualizar para ver los cambios.</small><p role="status" id="lowStock" style="color:#ffbc68"></p><div id="notice" role="status"></div><small id="syncAt"></small>
 <div class="row" id="tools"><input class="grow" id="find" type="search" aria-label="Buscar"><select id="filter" aria-label="Filtrar"></select><button id="add" hidden class="primary">+ Nuevo producto</button></div>
 <div id="period" hidden><details><summary>Cupones de descuento</summary><form id="addCode" class="row"><label>Código<input id="code" maxlength="24" pattern="[A-Za-z0-9_\-]{3,24}" required></label><label>Descuento (%)<input id="pct" type="number" min="1" max="90" required></label><button>Crear y activar</button></form><div id="codes" class="row"></div></details><div class="row"><label>Desde<input type="date" id="from"></label><label>Hasta<input type="date" id="until"></label></div><small>Por fecha de pedido en Ciudad de México. Excluye las pruebas identificadas con la palabra PRUEBA. Los importes son brutos, antes de comisiones.</small></div>
 <div id="list"></div></section>
@@ -64,7 +64,7 @@ let known=null;
  }catch{if(g===generation)$('codes').textContent='No se pudieron consultar los cupones.'}}
  $('addCode').onsubmit=e=>{e.preventDefault();write(async()=>{await api('/rest/v1/ohana_coupons','POST',{code:$('code').value.toUpperCase(),percent:+$('pct').value});$('addCode').reset();await coupons()})};
  function logout(msg=''){
- known=null;$('ticket').textContent=$('codes').textContent=$('newOrders').textContent='';$('addCode').reset();
+ costs=[];summary=null;$('lowStock').textContent='';known=null;$('ticket').textContent=$('codes').textContent=$('newOrders').textContent='';$('addCode').reset();
  const old=token;token='';generation++;clearInterval(timer);clearTimeout(expiry);
  if(old)api('/auth/v1/logout?scope=local','POST',{},old).catch(()=>{});
  orders=[];products=[];editing=null;loading=busy=false;
@@ -103,9 +103,9 @@ async function refresh(){
  if(!token||loading||busy)return;
  const g=generation;loading=true;$('refresh').disabled=true;$('notice').textContent='Actualizando…';
  try{
- const data=await Promise.all([allRows('orders','created_at.desc,id.desc'),allRows('products','sort_order.asc,id.asc')]);
+ const data=await Promise.all([allRows('orders','created_at.desc,id.desc'),allRows('products','sort_order.asc,id.asc'),allRows('ohana_costs','id.desc')]);
  if(g!==generation)return;
- [orders,products]=data;notify(orders);if(tab==='report')coupons();render();$('notice').textContent='';$('syncAt').textContent='Última actualización · '+new Date().toLocaleTimeString('es-MX');
+ [orders,products,costs]=data;lowStock();notify(orders);if(tab==='report')coupons();render();$('notice').textContent='';$('syncAt').textContent='Última actualización · '+new Date().toLocaleTimeString('es-MX');
  }catch(e){if(g===generation)$('notice').textContent='No se pudo actualizar. '+e.message}
  finally{if(g===generation){loading=false;$('refresh').disabled=false}}
 }
@@ -120,18 +120,84 @@ function switchTab(key){if(key==='report')coupons();
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 for(const id of ['filter','find','from','until'])$(id).oninput=render;
 $('until').value=day(Date.now());$('from').value=$('until').value.slice(0,8)+'01';
-function report(){
+function salesData(rows,costs,period){
+ const history=new Map(),daily=new Map(),monthly=new Map(),top=new Map();
+ const tally=(m,k,n)=>m.set(k,(m.get(k)||0)+n);
+ for(const c of costs){const key=String(c.product_id);if(!history.has(key))history.set(key,[]);history.get(key).push(c)}
+ for(const h of history.values())h.sort((a,b)=>Date.parse(b.effective_at)-Date.parse(a.effective_at)||b.id-a.id);
+ let gross=0,cost=0,missing=0,paid=0,pending=0,due=0;
+ const detail=[];
+ for(const o of rows){
+ const n=Math.round(Number(o.total)*100);
+ if(o.payment_status==='Pendiente'){pending++;due+=n;continue}
+ if(o.payment_status!=='Pagado')continue;
+ gross+=n;paid++;
+ const day=new Date(o.created_at).toLocaleDateString('sv-SE',{timeZone:'America/Mexico_City'});
+ tally(daily,day,n);tally(monthly,day.slice(0,7),n);
+ let subtotal=0,complete=!!o.items?.length;
+ for(const i of o.items||[]){
+ const c=history.get(String(i.id))?.find(c=>Date.parse(c.effective_at)<=Date.parse(o.created_at));
+ if(!c)complete=false;else subtotal+=Math.round(c.cost*100)*Number(i.qty);
+ tally(top,i.name,Number(i.qty));
+ }
+ if(complete)cost+=subtotal;else missing++;
+ detail.push([o.folio,day,n/100,complete?subtotal/100:'Sin costo registrado',complete?(n-subtotal)/100:'—'])
+ }
+ const money=n=>'$'+(n/100).toFixed(2);
+ const chart=m=>[...m].sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,v/100]);
+ const sections=[['Cobrado por día',chart(daily)],['Cobrado por mes',chart(monthly)],['Más vendidos · piezas',[...top].sort((a,b)=>b[1]-a[1]).slice(0,10)]];
+ const stats=[['Cobrado · '+paid,money(gross)],['Pendiente · '+pending,money(due)],['Costo de ventas',missing?'Incompleto':money(cost)],['Ganancia bruta',missing?'Por calcular':money(gross-cost)]];
+ const note='MXN · Por fecha de pedido · Sin pruebas ni comisiones descontadas.'+(missing?' Faltan costos en '+missing+' pedidos pagados.':'');
+ return {period,stats,sections,note,sheet:[['OHANA SUBLIM',period],[note],...stats,...sections.flatMap(([label,data])=>[[],[label],...data]),[],['Folio','Fecha','Cobrado','Costo','Ganancia bruta'],...detail]}
+}
+function salesHtml(d,paper=false){
+ const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ return '<div style="font:15px/1.6 sans-serif;overflow-wrap:anywhere;color:'+(paper?'#17152d':'#fff')+'"><h2>OHANA SUBLIM · '+esc(d.period)+'</h2>'+d.stats.map(([k,v])=>'<div>'+esc(k)+' &nbsp; <b>'+esc(v)+'</b></div>').join('')+'<small style="color:inherit">'+esc(d.note)+'</small>'+d.sections.map(([k,rows],j)=>{
+ const max=rows.reduce((n,r)=>Math.max(n,r[1]),1);
+ return '<h3>'+k+'</h3>'+(rows.map(([name,val])=>'<div style="break-inside:avoid">'+esc(name)+' &nbsp; '+(j===2?val:'$'+val.toFixed(2))+'<div style="border-top:6px solid #db298f;margin:3px 0 10px;width:'+val/max*100+'%"></div></div>').join('')||'Sin ventas pagadas.')
+ }).join('')+'</div>'
+}
+// XLSX con celdas de texto explícitas y ZIP sin compresión.
+function salesFile(rows){
+ const xml=x=>String(x).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const ns='http://schemas.openxmlformats.org/',s=ns+'spreadsheetml/2006/main',r=ns+'officeDocument/2006/relationships';
+ const rel=(type,path)=>'<Relationships xmlns="'+ns+'package/2006/relationships"><Relationship Id="rId1" Type="'+r+'/'+type+'" Target="'+path+'"/></Relationships>';
+ const files={'[Content_Types].xml':'<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+ '_rels/.rels':rel('officeDocument','xl/workbook.xml'),
+ 'xl/workbook.xml':'<workbook xmlns="'+s+'" xmlns:r="'+r+'"><sheets><sheet name="Ventas" sheetId="1" r:id="rId1"/></sheets></workbook>',
+ 'xl/_rels/workbook.xml.rels':rel('worksheet','worksheets/sheet1.xml'),
+ 'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+s+'"><cols><col min="1" max="1" width="36" customWidth="1"/><col min="2" max="5" width="24" customWidth="1"/></cols><sheetData>'+rows.map(row=>'<row>'+row.map(v=>typeof v==='number'?'<c><v>'+v+'</v></c>':'<c t="inlineStr"><is><t>'+xml(v)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData></worksheet>'};
+ const out=[],dir=[],u=n=>[n&255,(n>>>8)&255],w=n=>[...u(n),...u(n>>>16)],enc=new TextEncoder();
+ for(const [path,value] of Object.entries(files)){
+ const name=enc.encode(path),bytes=enc.encode(value);let crc=-1;
+ for(const b of bytes){crc^=b;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+ const common=[...u(20),...u(0),...u(0),...u(0),...u(33),...w(~crc),...w(bytes.length),...w(bytes.length),...u(name.length),0,0];
+ dir.push(...w(0x02014b50),...u(20),...common,...Array(10).fill(0),...w(out.length),...name);
+ out.push(...w(0x04034b50),...common,...name);for(const b of bytes)out.push(b);
+ }
+ const offset=out.length;out.push(...dir,...w(0x06054b50),0,0,0,0,...u(5),...u(5),...w(dir.length),...w(offset),0,0);
+ return new Uint8Array(out)
+}
+let costs=[],summary;
+function lowStock(){
+ const low=products.filter(p=>p.active&&p.stock!=null&&p.stock<=3);
+ $('lowStock').textContent=low.length?'Existencias bajas · '+low.map(p=>p.name+' ('+p.stock+')').join(' · '):'';
+}
+function report(){summary=null;
  const a=$('from').value,b=$('until').value;
  if(a&&b&&a>b)return '<p>Revisa el intervalo de fechas.</p>';
  const rows=orders.filter(o=>!test(o)&&(!a||day(o.created_at)>=a)&&(!b||day(o.created_at)<=b));
  const paid=rows.filter(o=>o.payment_status==='Pagado'),pending=rows.filter(o=>o.payment_status==='Pendiente');
+ summary=salesData(rows,costs,(a||'Inicio')+' a '+(b||'hoy'));
  const sum=arr=>money(arr.reduce((n,o)=>n+Math.round(o.total*100),0)/100);
- return '<div class="stats">'+[['Cobrado',sum(paid)],['Pedidos pagados',paid.length],['Pendiente',sum(pending)],['Pedidos totales',rows.length]].map(([k,v])=>'<article>'+k+'<b>'+v+'</b></article>').join('')+'</div><h3>Cobrado por método</h3>'+([...new Set(paid.map(o=>o.payment_method))].map(m=>'<article class="row between">'+html(m)+'<strong>'+sum(paid.filter(o=>o.payment_method===m))+'</strong></article>').join('')||'<p>Sin pagos registrados en este periodo.</p>');
+ return '<div class="row"><button data-export="excel">Descargar Excel</button><button data-export="pdf">Imprimir / PDF</button></div>'+salesHtml(summary)+'<h3>Cobrado por método</h3>'+([...new Set(paid.map(o=>o.payment_method))].map(m=>'<article class="row between">'+html(m)+'<strong>'+sum(paid.filter(o=>o.payment_method===m))+'</strong></article>').join('')||'<p>Sin pagos registrados en este periodo.</p>');
 }
 function orderCard(o,i){
+ const ticket=o.items?.[0]?.tracking;
+ const share=/^[a-f0-9]{32}$/.test(ticket)?'<button data-act="share">Compartir seguimiento</button><button data-act="copy">Copiar enlace</button>':'<small>Pedido sin enlace de seguimiento</small>';
  const address=[o.street,o.exterior_number,o.interior_number,o.colonia,o.city,o.state,o.postal_code,o.references_text].filter(Boolean).join(', ');
  const items=(Array.isArray(o.items)?o.items:[]).map(x=>'<li>'+html(x?.qty)+' × '+html(x?.name)+' · '+money(x?.price)+' c/u<br><small>'+html([x?.size,x?.shirtColor,x?.notes].filter(Boolean).join(' · '))+'</small></li>').join('');
- return '<article data-index="'+i+'"><div class="row between"><strong>'+html(o.folio)+'</strong><b>'+money(o.total)+'</b></div><b>'+html(o.customer_name)+'</b> · <small>'+new Date(o.created_at).toLocaleString('es-MX',{timeZone:zone})+'</small><div class="row"><span class="badge">'+html(o.order_status)+'</span><span class="badge '+(o.payment_status==='Pagado'?'paid':'pending')+'">'+html(o.payment_method)+' · '+html(o.payment_status)+'</span></div><details><summary>Ver pedido y gestionar</summary><p>'+html([o.phone,o.email].filter(Boolean).join(' · '))+'<br>'+html(o.delivery_method)+' '+html(address)+'</p><ul>'+items+'</ul><div class="row"><select aria-label="Estado del pedido">'+options(stages,o.order_status)+'</select><button data-act="print">Ticket / Guardar PDF</button><button data-act="stage">Guardar estado</button>'+
+ return '<article data-index="'+i+'"><div class="row between"><strong>'+html(o.folio)+'</strong><b>'+money(o.total)+'</b></div><b>'+html(o.customer_name)+'</b> · <small>'+new Date(o.created_at).toLocaleString('es-MX',{timeZone:zone})+'</small><div class="row"><span class="badge">'+html(o.order_status)+'</span><span class="badge '+(o.payment_status==='Pagado'?'paid':'pending')+'">'+html(o.payment_method)+' · '+html(o.payment_status)+'</span></div><details><summary>Ver pedido y gestionar</summary><p>'+html([o.phone,o.email].filter(Boolean).join(' · '))+'<br>'+html(o.delivery_method)+' '+html(address)+'</p><ul>'+items+'</ul><div class="row"><select aria-label="Estado del pedido">'+options(stages,o.order_status)+'</select>' +share+ '<button data-act="print">Ticket / Guardar PDF</button><button data-act="stage">Guardar estado</button>'+
  (o.payment_method==='Mercado Pago'?'<button data-act="verify">Verificar con Mercado Pago</button>':o.payment_status==='Pendiente'&&!test(o)?'<button data-act="paid" class="primary">Confirmar pago</button>':'')+'</div></details></article>';
 }
 function render(){
@@ -143,7 +209,7 @@ function render(){
  return [o.folio,o.customer_name,o.phone].join(' ').toLowerCase().includes(q)?orderCard(o,i):'';
  }):products.map((p,i)=>{
  if(!p.name.toLowerCase().includes(q)||f&&f!=='Todos'&&f!==p.category&&f!==(p.active?'Visibles':'Ocultos'))return '';
- return '<article class="row" data-index="'+i+'"><img loading="lazy" alt="" src="'+html(photo(p))+'"><div class="grow"><b>'+html(p.name)+'</b><br><small>'+html(p.category)+' · '+(p.stock==null?'Sin límite':(p.stock<=3?'⚠ ':'')+'Existencias: '+Number(p.stock))+' · '+(p.active?'Visible':'Oculto')+'</small></div><strong>'+money(p.price)+'</strong><button data-act="edit">Editar</button><button data-act="toggle">'+(p.active?'Ocultar':'Mostrar')+'</button></article>';
+ return '<article class="row" data-index="'+i+'"><img loading="lazy" alt="" src="'+html(photo(p))+'"><div class="grow"><b>'+html(p.name)+'</b><br><small>'+html(p.category)+' · '+(p.stock==null?'Sin límite':(p.stock<=3?'⚠ ':'')+'Existencias: '+Number(p.stock))+' · '+(p.active?'Visible':'Oculto')+'</small></div><strong>'+money(p.price)+'</strong><button data-act="cost">Costo · '+(costs.some(c=>c.product_id==p.id)?money(costs.find(c=>c.product_id==p.id).cost):'Registrar')+'</button><button data-act="edit">Editar</button><button data-act="toggle">'+(p.active?'Ocultar':'Mostrar')+'</button></article>';
  });
  $('list').innerHTML=rows.join('')||'<p>Sin resultados.</p>';
 }
@@ -172,15 +238,36 @@ function ticketMarkup(o,logo){
  '<div style="margin-top:24px;color:#ac1065;font-size:18px"><b>¡Gracias por tu compra!</b></div>Nos encanta darle vida a tus ideas.</div></section>';
 }
 $('list').onclick=async e=>{
+ const exp=e.target.closest('[data-export]');
+ if(exp&&summary&&token&&tab==='report'){
+ if(exp.dataset.export==='pdf'){$('ticket').innerHTML=salesHtml(summary,true);window.print();return}
+ const a=document.createElement('a');a.download='OHANA-ventas.xlsx';a.href=URL.createObjectURL(new Blob([salesFile(summary.sheet)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);return
+ }
  const b=e.target.closest('[data-act]');if(!b||busy||loading)return;
  const card=b.closest('article'),i=Number(card.dataset.index),act=b.dataset.act;
  if(tab==='products'){
  const p=products[i];
+ if(act==='cost'){
+ const raw=prompt('Costo unitario en MXN para pedidos nuevos de '+p.name+' · Solo administración',costs.find(c=>c.product_id==p.id)?.cost??'');
+ if(raw==null)return;
+ const v=raw.trim().replace(',','.');
+ if(!/^[0-9]{1,8}([.][0-9]{1,2})?$/.test(v))return alert('Escribe un costo válido con hasta dos decimales.');
+ return write(()=>api('/rest/v1/ohana_costs','POST',{product_id:p.id,cost:Number(v)}))
+ }
  if(act==='edit')return edit(p);
  if(act==='toggle'&&confirm('¿'+(p.active?'Ocultar':'Mostrar')+' «'+p.name+'» en la tienda y en la app?'))write(()=>patch('products',p.id,{active:!p.active},'&active=eq.'+p.active));
  return;
  }
  const o=orders[i];
+ if(act==='share'||act==='copy'){
+ const key=o.items?.[0]?.tracking;
+ if(!/^[a-f0-9]{32}$/.test(key))return;
+ const url=new URL('tienda.html#pedido='+key,location.href).href;
+ if(act==='share'&&navigator.share){try{await navigator.share({title:'OHANA SUBLIM',text:'Seguimiento de tu pedido '+o.folio,url});return}catch(err){if(err.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(url);$('notice').textContent='Enlace copiado. Compártelo solo con el cliente.'}
+ catch{prompt('Copia este enlace privado para el cliente',url)}
+ return
+ }
  if(act==='print'){
  const root=$('ticket');
  root.innerHTML=ticketMarkup({id:o.folio,date:day(o.created_at),status:o.order_status,method:o.payment_method,payment:o.payment_status,items:o.items,total:o.total},'assets/ohana-logo.png');

@@ -7,7 +7,7 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top left,#13223b,transparent 55%),radial-gradient(ellipse at bottom right,#301333,transparent 55%),#080918;color:#fafaff;font:16px/1.5 Arial,sans-serif;min-height:100vh;color-scheme:dark}
 main{max-width:1110px;margin:auto;padding:22px 5% 70px}header,.row,nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px}header,.between{justify-content:space-between}header{padding-bottom:20px;border-bottom:1px solid #363953;letter-spacing:1px}img{width:54px;height:54px;object-fit:contain;border-radius:9px}a,summary{color:#50defb;cursor:pointer;text-decoration:none}a:hover{text-decoration:underline}p,small,label{color:#c3c6dc}small{font-size:14px}h1,h2,h3,p{margin:8px 0 16px}h1{font-size:36px;line-height:1.1;letter-spacing:-1.4px}h2{font-size:26px}strong{color:#5de1ff}button,input,select,textarea{font:inherit;border-radius:10px;border:1px solid #414764;background:#0d1022;padding:11px;color:white;max-width:100%}button{cursor:pointer;font-weight:bold;padding:10px 16px}button:hover,:focus-visible{outline:2px solid #5de1ff}button:disabled{opacity:.55;cursor:wait}.primary,nav .on{background:#ff36be;color:#100719;border-color:transparent}label{display:block;margin:12px 0}label input:not([type=checkbox]),textarea,label select{display:block;width:100%;margin-top:5px}input[type=checkbox]{accent-color:#ff36be;width:18px;height:18px;vertical-align:middle}
 article,dialog,#login{border:1px solid #363953;border-radius:18px;background:#12152a;padding:20px;margin:12px auto;overflow-wrap:anywhere}#login{max-width:435px;padding:clamp(20px,4vw,37px);margin:9vh auto}#login button{width:100%;margin-top:12px}#login small{display:block;margin-top:16px}.tag{color:#5de1ff;font-size:12px;letter-spacing:2px;font-weight:bold}nav{margin:24px 0}.grow{flex:1;min-width:140px}.badge{padding:4px 10px;border-radius:16px;background:#292e48;font-size:14px}.paid{background:#134438;color:#b3ffdc}.pending{color:#ffda90}.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.stats article{margin:0}.stats b{font-size:24px;display:block}dialog{width:min(500px,95vw);max-height:92dvh;margin:auto}dialog::backdrop{background:#030412d9}summary{padding-top:12px}#notice,[role=alert]{color:#ffd691}#notice:not(:empty){position:sticky;top:0;background:#10132a;padding:10px;z-index:2}#thumb{width:108px;height:90px}#report article{margin-bottom:10px}[hidden]{display:none!important}@media(max-width:560px){header{font-size:13px}main{padding:14px}button{padding:10px 12px;font-size:14px}article{padding:14px}.row,nav{gap:8px}h1{font-size:30px}}
-#ticket{display:none}@media print{body main{display:none}body,#ticket{background:white;color:black}#ticket{display:block;padding:20px;overflow-wrap:anywhere;white-space:pre-wrap;font:16px/1.6 sans-serif}}</style></head>
+#ticket{display:none}@media print{body main{display:none}body,#ticket{background:white;color:black}#ticket{display:block;padding:20px;overflow-wrap:anywhere;white-space:normal;font:16px/1.6 sans-serif}}</style></head>
 <body><main><header><a href="./index.html" class="row"><img src="assets/ohana-logo.png" alt=""><b>OHANA SUBLIM</b></a><a href="tienda.html">Ver tienda ↗</a><button hidden id="exit">Salir</button></header>
 <form id="login" method="post"><div class="tag">ACCESO PRIVADO</div><h1>Administración</h1><p>Ingresa con tu cuenta de administrador de OHANA SUBLIM.</p>
 <label>Correo electrónico<input id="mail" type="email" autocomplete="username" required></label>
@@ -160,7 +160,18 @@ async function patch(table,id,fields,guard=''){
  const result=await api('/rest/v1/'+table+'?id=eq.'+encodeURIComponent(id)+guard,'PATCH',fields);
  if(result?.length!==1)throw Error('El registro cambió o no tienes permiso.');
 }
-$('list').onclick=e=>{
+function ticketMarkup(o,logo){
+ const escape=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const amount=n=>'$'+Number(n).toFixed(2);
+ return '<section style="max-width:580px;margin:auto;font:16px/1.5 Arial,sans-serif;color:#19172a;overflow-wrap:anywhere;text-align:left">'+
+ '<div style="text-align:center;border-bottom:2px solid #ce187d;padding-bottom:16px;break-inside:avoid"><img alt="OHANA SUBLIM" width="128" height="128" style="object-fit:contain;display:block;margin:0 auto 8px" src="'+logo+'"><b style="letter-spacing:2px;font-size:19px">OHANA SUBLIM</b></div>'+
+ '<div style="margin:20px 0"><b>Pedido '+escape(o.id)+'</b><br>'+escape(o.date)+' · '+escape(o.status)+'<br>'+escape(o.method)+' · Pago '+escape(o.payment)+'</div>'+
+ o.items.map(i=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #ddd;break-inside:avoid"><span>'+escape(i.qty)+' × '+escape(i.name)+'</span><b style="white-space:nowrap">'+amount(i.price*i.qty)+'</b></div>').join('')+
+ '<div style="break-inside:avoid;border-top:2px solid #19172a;text-align:center"><div style="font-size:20px;text-align:right;margin:12px 0"><b>Total '+amount(o.total)+' MXN</b></div>'+
+ '<div style="font-size:12px;color:#555">Resumen de pedido · No es factura fiscal.</div>'+
+ '<div style="margin-top:24px;color:#ac1065;font-size:18px"><b>¡Gracias por tu compra!</b></div>Nos encanta darle vida a tus ideas.</div></section>';
+}
+$('list').onclick=async e=>{
  const b=e.target.closest('[data-act]');if(!b||busy||loading)return;
  const card=b.closest('article'),i=Number(card.dataset.index),act=b.dataset.act;
  if(tab==='products'){
@@ -171,8 +182,11 @@ $('list').onclick=e=>{
  }
  const o=orders[i];
  if(act==='print'){
- $('ticket').textContent=['OHANA SUBLIM',o.folio,day(o.created_at),o.order_status,o.payment_method+' · '+o.payment_status,'',...o.items.map(x=>x.qty+' × '+x.name+'   '+money(x.qty*x.price)),'','Total '+money(o.total)+' MXN','Resumen de pedido · No es factura fiscal.'].join('\n');
- window.print();return}
+ const root=$('ticket');
+ root.innerHTML=ticketMarkup({id:o.folio,date:day(o.created_at),status:o.order_status,method:o.payment_method,payment:o.payment_status,items:o.items,total:o.total},'assets/ohana-logo.png');
+ const image=root.querySelector('img');
+ try{await image.decode()}catch{if(root.contains(image))$('notice').textContent='No se pudo cargar el logo. Vuelve a intentar.';return}
+ if(token&&root.contains(image))window.print();return}
  if(act==='stage'){
  const v=card.querySelector('select').value;
  if(stages.includes(v)&&v!==o.order_status&&confirm('¿Cambiar '+o.folio+' a '+v+'?'))write(()=>patch('orders',o.id,{order_status:v},'&order_status=eq.'+encodeURIComponent(o.order_status)));

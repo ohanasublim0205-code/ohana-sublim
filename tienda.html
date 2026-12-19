@@ -13,13 +13,28 @@
 button{cursor:pointer;color:inherit;background:none;border:0}nav{gap:8px;min-height:74px}main.wrap{padding-top:38px;padding-bottom:64px}h1{font-size:clamp(42px,5vw,64px)}.row{display:flex;align-items:center;gap:12px;justify-content:space-between}.filters{margin:16px 0}.card{position:relative}.heart,.close{font-size:24px;width:42px;height:42px;background:#080918ed;border-radius:50%;color:white}.heart{position:absolute;right:10px;top:10px}.heart[aria-pressed=true]{color:var(--pink)}.choose{display:block;text-align:left;width:100%;padding:0}.choose:hover .ask{text-decoration:underline}.choose:hover img{opacity:.88}.card-body,.card-bottom{display:flex}.card-body{flex-direction:column;gap:10px}.title{font-weight:bold;font-size:18px;line-height:1.25}.product-image{height:auto;aspect-ratio:3508/2480}.product-image img{object-fit:contain}
 input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;padding:11px;border-radius:10px;font:inherit;width:100%;min-width:0;color-scheme:dark}#search{max-width:320px}label{display:block;flex:1;margin:10px 0}dialog{background:var(--panel);color:white;width:min(500px,94vw);border:1px solid #46496a;border-radius:20px;padding:22px;max-height:92dvh}dialog::backdrop{background:#040413d9}body:has(dialog[open]){overflow:hidden}dialog h2{font-size:25px;margin:8px 0}dialog .btn{width:100%}#photo{display:block;width:100%;height:26dvh;object-fit:contain;margin:12px auto}.line{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.line img{width:68px;height:68px;object-fit:contain}.line button{padding:8px 13px;border:1px solid #51546f;border-radius:10px}.line .remove{border:0;color:var(--cyan)}p,small{color:var(--muted)}[hidden]{display:none!important}
 @media(max-width:680px){.row.heading{display:block}#search{max-width:none}.brand{gap:5px;letter-spacing:0}.btn{padding:11px 13px;font-size:14px}.filter{font-size:14px;padding:7px 11px}.card-body{padding:13px}.title{font-size:16px}.heart{top:5px;right:5px;width:36px;height:36px;line-height:1}.wrap{padding:0 14px}dialog{padding:15px}.card-bottom{gap:4px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.group{grid-column:1/-1;font-size:26px;letter-spacing:-.6px;margin:18px 0 0;color:var(--cyan)}#pay .btn,#receipt .btn{margin-top:10px}#pay fieldset{border:1px solid var(--line);border-radius:12px;min-width:0}#payError{color:var(--cyan)}#folio{overflow-wrap:anywhere}button:disabled{opacity:.6;cursor:wait}#lastPurchase{margin-left:12px}#payForm label{min-width:0}</style></head><body>
+.group{grid-column:1/-1;font-size:26px;letter-spacing:-.6px;margin:18px 0 0;color:var(--cyan)}#pay .btn,#receipt .btn{margin-top:10px}#pay fieldset{border:1px solid var(--line);border-radius:12px;min-width:0}#payError{color:var(--cyan)}#folio{overflow-wrap:anywhere}button:disabled{opacity:.6;cursor:wait}#lastPurchase{margin-left:12px}#payForm label{min-width:0}
+#clubBtn{float:right}#clubBox{overflow-wrap:anywhere}#clubBox article{border-top:1px solid var(--line);padding:14px 0}
+#clubBox p{margin:6px 0 14px;color:#d3d7ec}#clubBox button{margin:4px 4px 4px 0}
+#clubBox .points{font-size:28px;color:var(--cyan);font-weight:bold}
+#offers{margin:14px 0;display:flex;flex-wrap:wrap;gap:10px}#offers:empty{display:none}
+#offers button{border-color:var(--pink)}.star190{display:block;color:var(--cyan);font-size:13px;margin-bottom:5px}
+</style></head><body>
 <header><nav class="wrap"><a class="brand" href="./index.html"><img src="assets/ohana-logo.png" alt="">OHANA SUBLIM</a><button class="btn" id="basket">Carrito (0)</button></nav></header>
-<main class="wrap"><a href="index.html" class="eyebrow">← Inicio</a>
+<main class="wrap"><button class="filter" id="clubBtn">Mi cuenta</button><a href="index.html" class="eyebrow">← Inicio</a>
 <div id="tracking" hidden role="status"><p id="trackStatus"></p><button class="filter" id="trackRefresh">Actualizar seguimiento</button></div><button hidden id="lastPurchase" class="filter">Consultar último pedido</button><div class="row heading"><h1>Tienda<span>.</span></h1><input type="search" id="search" placeholder="Buscar producto o diseño…" aria-label="Buscar productos"></div>
-<div class="filters" id="filters"><button class="filter" data-id="all" aria-pressed="true">Todo</button><button class="filter" data-id="ropa">Playeras y ropa</button><button class="filter" data-id="regalos">Tazas y termos</button><button class="filter" data-id="etiquetas">Etiquetas y stickers</button><button class="filter" data-id="invitaciones">Invitaciones</button><button class="filter" data-id="papeleria">Papelería</button><button class="filter" data-id="fav">♥ Favoritos</button></div>
+<div id="offers"></div><div class="filters" id="filters"><button class="filter" data-id="all" aria-pressed="true">Todo</button><button class="filter" data-id="stars">✦ Destacados</button><button class="filter" data-id="ropa">Playeras y ropa</button><button class="filter" data-id="regalos">Tazas y termos</button><button class="filter" data-id="etiquetas">Etiquetas y stickers</button><button class="filter" data-id="invitaciones">Invitaciones</button><button class="filter" data-id="papeleria">Papelería</button><button class="filter" data-id="fav">♥ Favoritos</button></div>
 <p id="sync" role="status">Cargando catálogo…</p><p id="changes" role="status"></p><p id="status" role="status"></p><div class="grid" id="list"></div>
 <p>¿Tienes un diseño propio? <a class="ask" href="https://wa.me/5217776149962">Escríbenos por WhatsApp ↗</a></p></main>
+<dialog id="clubBox" aria-labelledby="clubTitle">
+<div class="row"><h2 id="clubTitle">Mi cuenta</h2><button class="close" aria-label="Cerrar">×</button></div>
+<p>Acumula 1 punto por cada $50 MXN en compras pagadas con sesión iniciada. Canje aún no disponible.</p>
+<form id="clubForm"><label>Correo electrónico<input id="clubEmail" autocomplete="email" type="email" required></label>
+<label>Contraseña · mínimo 8 caracteres<input type="password" autocomplete="current-password" id="clubPassword" required minlength="8"></label>
+<button class="btn">Entrar</button><button class="btn secondary" value="new">Crear cuenta</button>
+<p>Tu sesión dura hasta que recargues o cierres esta página. También puedes comprar como invitado.</p></form>
+<div id="member" hidden><p id="memberEmail"></p><button id="refreshClub" class="filter">Actualizar</button><button id="leaveClub" class="filter">Cerrar sesión</button></div>
+<p role="status" id="clubMessage"></p><div id="history190"></div></dialog>
 <dialog id="detail" aria-labelledby="name"><form id="config">
 <div class="row"><h2 id="name"></h2><button type="button" class="close" aria-label="Cerrar">×</button></div>
 <img id="photo" alt=""><small id="desc"></small>
@@ -60,7 +75,7 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 <button id="verifyPay" class="btn secondary" hidden>Consultar estado del pago</button>
 <a class="btn secondary" target="_blank" rel="noopener noreferrer" id="contactOrder">Consultar por WhatsApp ↗</a></dialog>
 <script src="catalogo.js?v=850"></script><script>
-let products={},order=[];
+let products={},order=[],stars190=[],offer190='',member190=null;
 const $=id=>document.getElementById(id);
 const money=n=>'$'+n.toLocaleString('es-MX')+' MXN';
 const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -84,9 +99,9 @@ function show(){
  let count=0;
  const groups={};
  order.forEach(i=>{const [cat,name,file,price]=products[i];
- if(filter!=='all'&&!(filter==='fav'?fav.has(i):filter===cat)||!clean(name).includes(query))return '';
+ if(filter!=='all'&&!(filter==='stars'?stars190.includes(i):filter==='fav'?fav.has(i):filter===cat)||!clean(name).includes(query))return '';
  count++;
- groups[cat]=(groups[cat]||'')+'<article class="card"><button class="choose" data-open="'+i+'"><span class="product-image"><img loading="lazy" src="'+esc(file)+'" alt="'+esc(name)+'"></span><span class="card-body"><span class="title">'+esc(name)+'</span><span class="card-bottom"><span class="price">'+money(price)+'</span><span class="ask">Ver producto →</span></span></span></button><button class="heart" aria-label="Favorito '+esc(name)+'" aria-pressed="'+fav.has(i)+'" data-fav="'+i+'">'+(fav.has(i)?'♥':'♡')+'</button></article>'
+ groups[cat]=(groups[cat]||'')+'<article class="card"><button class="choose" data-open="'+i+'"><span class="product-image"><img loading="lazy" src="'+esc(file)+'" alt="'+esc(name)+'"></span><span class="card-body">'+(stars190.includes(i)?'<span class="star190">✦ Destacado</span>':'')+'<span class="title">'+esc(name)+'</span><span class="card-bottom"><span class="price">'+money(price)+'</span><span class="ask">Ver producto →</span></span></span></button><button class="heart" aria-label="Favorito '+esc(name)+'" aria-pressed="'+fav.has(i)+'" data-fav="'+i+'">'+(fav.has(i)?'♥':'♡')+'</button></article>'
  });
  $('list').innerHTML=Object.keys(labels).filter(k=>groups[k]).map(k=>'<h2 class="group">'+labels[k]+'</h2>'+groups[k]).join('');
  $('status').textContent=count?count+(count===1?' producto':' productos')+' · Precios de referencia en MXN':filter==='fav'&&!fav.size?'Toca el corazón de un producto para guardarlo aquí.':'Sin resultados. Prueba otra búsqueda o categoría.';
@@ -176,4 +191,74 @@ watchCatalog(rows=>{
   else $('changes').textContent='Este producto ya no está disponible.';
  }
 });
-</script><script src="pedidos.js?v=850"></script></body></html>
+</script><script>function createClub(url,key){
+ async function request(path,body,session){
+  const r=await fetch(url+path,{method:'POST',headers:{apikey:key,'Content-Type':'application/json',...(session?{Authorization:'Bearer '+session.token}:{})},body:JSON.stringify(body)});
+  if(!r.ok)throw Error(r.status===429?'Demasiados intentos. Espera unos minutos.':session?'No se pudo consultar tu cuenta. Revisa internet o vuelve a iniciar sesión.':'Revisa el correo y la contraseña. Confirma tu correo si acabas de registrarte.');
+  return r.status===204?null:r.json();
+ }
+ const rpc=(name,data={},session)=>request('/rest/v1/rpc/ohana_'+name+'190',data,session);
+ async function me(s){
+  const d=await rpc('me',{},s);
+  if(d.admin)throw Error('Usa un correo diferente al del administrador para comprar.');
+  return d;
+ }
+ async function login(email,password,register){
+  email=email.trim().toLowerCase();
+  if(!/^\S+@\S+\.\S+$/.test(email)||password.length<8)throw Error('Indica tu correo y una contraseña de al menos 8 caracteres.');
+  const d=await request('/auth/v1/'+(register?'signup':'token?grant_type=password'),{email,password});
+  if(!d.access_token)return null;
+  const session={token:d.access_token,email,id:d.user.id};
+  try{return {session,data:await me(session)}}catch(e){logout(session);throw e}
+ }
+ async function logout(s){try{await request('/auth/v1/logout?scope=local',{},s)}catch{}}
+ async function reserve(s,f,t){if(s&&!(await rpc('reserve',{f,t},s)))throw Error('No se pudo vincular la compra. Vuelve a entrar a tu cuenta.')}
+ return {login,logout,me,reserve,show:()=>rpc('show')};
+}
+
+const club=createClub(base,publicKey);
+function paint190(data){
+ $('clubForm').hidden=!!member190;
+ $('member').hidden=!member190;
+ $('memberEmail').textContent=member190?.email||'';
+ $('clubBtn').textContent=member190?'Mi cuenta · Pedidos':'Mi cuenta';
+ $('history190').innerHTML=data?'<div class="points">'+Number(data.points)+' puntos</div><h3>Mis pedidos</h3>'+(data.orders.map(o=>'<article><strong>'+esc(o.folio)+' · '+money(o.total)+'</strong><p>'+new Date(o.created_at).toLocaleDateString('es-MX')+' · '+esc(o.products)+'</p>'+esc(o.order_status)+' · '+esc(o.payment_status)+'<br><a class="ask" href="#pedido='+encodeURIComponent(o.ticket)+'">Ver seguimiento →</a></article>').join('')||'Tus compras con esta cuenta aparecerán aquí.'):'';
+}
+$('history190').onclick=e=>{if(e.target.closest('a')){$('clubBox').close();setTimeout(()=>{$('trackRefresh').click();$('tracking').scrollIntoView()},60)}};
+const message190=t=>$('clubMessage').textContent=t;
+$('clubForm').onsubmit=async e=>{
+ e.preventDefault();
+ const reg=e.submitter?.value==='new';
+ const buttons=$('clubForm').querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
+ message190('Un momento…');
+ try{
+ const d=await club.login($('clubEmail').value,$('clubPassword').value,reg);
+ if(!d)return message190('Si recibes el correo, confirma tu cuenta y vuelve aquí para entrar. Si ya tienes cuenta, inicia sesión.');
+ member190=d.session;paint190(d.data);message190('');
+ }catch(err){message190(err.message)}finally{buttons.forEach(b=>b.disabled=false);$('clubPassword').value=''}
+};
+$('refreshClub').onclick=async()=>{
+ const s=member190;if(!s)return;
+ message190('Consultando…');
+ try{const d=await club.me(s);if(s===member190){paint190(d);message190('')}}catch(e){if(s===member190)message190(e.message)}
+};
+$('clubBtn').onclick=()=>{$('clubBox').showModal();if(member190)$('refreshClub').click()};
+$('leaveClub').onclick=()=>{
+ club.logout(member190);member190=null;paint190(null);message190('Sesión cerrada.');
+ $('payForm').reset();$('clubForm').reset();$('lastPurchase').hidden=true;receiptData=null;
+ try{sessionStorage.removeItem(receiptKey)}catch{}
+ if(location.hash.startsWith('#pedido=')){location.hash='';$('tracking').hidden=true;$('trackStatus').textContent=''}
+};
+async function highlights190(){
+ try{
+ const d=await club.show();stars190=d.featured.map(Number);$('offers').replaceChildren();
+ for(const item of d.offers){
+ const b=document.createElement('button');b.className='filter';b.textContent='Usar '+item.pct+'% de descuento · '+item.code;
+ b.onclick=()=>{offer190=item.code;b.textContent='Se aplicará al pagar · '+item.code};
+ $('offers').append(b);
+ }
+ if(order.length)show();
+ }catch{if(!stars190.length){stars190=order.slice(0,4);if(order.length)show()}}
+}
+highlights190();setInterval(highlights190,120000);
+</script><script src="pedidos190.js"></script></body></html>

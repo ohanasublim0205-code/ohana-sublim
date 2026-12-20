@@ -25,10 +25,10 @@ article,dialog,#login{border:1px solid #363953;border-radius:18px;background:#12
 <img id="thumb" alt="Foto del producto"><label>Foto JPG, PNG o WebP de hasta 5 MB<input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
 <label><input type="checkbox" name="active"> Visible en la tienda y la app</label><label><input type="checkbox" name="editable"> Permitir personalización</label>
 <p id="editError" role="alert"></p><button class="primary" id="save">Guardar producto</button></form></dialog></main><div id="ticket"></div>
-<script src="catalogo.js?v=2"></script><script>
+<script src="catalogo.js?v=191"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),money=n=>Number(n).toLocaleString('es-MX',{currency:'MXN',style:'currency'}), html=v=>esc(v??'');
-const cats=['Playeras y ropa','Tazas y termos','Etiquetas y stickers','Invitaciones','Papelería'];
+const cats=['Playeras y ropa','Tazas y termos','Etiquetas y stickers','Invitaciones','Papelería','CRISTAL','ACRILICO'];
 const stages=['Recibido','En preparación','Personalizando','Enviado','Entregado'];
 const options=(a,v)=>a.map(x=>'<option '+(x===v?'selected':'')+'>'+html(x)+'</option>').join('');
 const zone='America/Mexico_City',day=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:zone}).format(new Date(d));

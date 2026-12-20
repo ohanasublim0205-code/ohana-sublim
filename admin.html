@@ -21,12 +21,16 @@ article,dialog,#login{border:1px solid #363953;border-radius:18px;background:#12
 <div id="list"></div></section>
 <dialog id="edit"><form id="productForm" method="post"><div class="row between"><h2 id="editTitle">Producto</h2><button type="button" id="cancel">Cerrar</button></div>
 <label>Existencias · deja vacío para ilimitadas<input type="number" min="0" max="999999999" name="stock"></label><label>Nombre<input name="name" maxlength="120" required></label><div class="row"><label class="grow">Precio en MXN<input name="price" type="number" min="0.01" max="999999" step=".01" required></label><label class="grow">Orden<input type="number" name="sort_order" min="0" max="2147483647" required></label></div>
+<fieldset style="border:1px solid #696989;border-radius:12px;min-width:0">
+<legend>Mayoreo</legend><label><input type="checkbox" id="bulkEnabled" style="width:auto"> Activar precios por cantidad</label>
+<small>El precio aplica a todas las piezas de este producto. Con cupón se elige el mejor precio, sin acumular.</small>
+<div id="tiers"></div><button type="button" id="addTier">+ Agregar precio</button></fieldset>
 <label>Categoría<select name="category"></select></label><label>Descripción<textarea name="description" rows="2" maxlength="1000"></textarea></label>
 <img id="thumb" alt="Foto del producto"><div class="row"><input id="file" hidden type="file" accept="image/jpeg,image/png,image/webp"><button type="button" id="choosePhoto">Agregar foto</button><button type="button" id="removePhoto">Quitar foto</button><button type="button" id="undoPhoto">Deshacer</button></div>
 <small id="photoNote" role="status"></small><small>JPG, PNG o WebP de hasta 5 MB. Los cambios se aplican al guardar.</small>
 <label><input type="checkbox" name="active"> Visible en la tienda y la app</label><label><input type="checkbox" name="editable"> Permitir personalización</label>
 <p id="editError" role="alert"></p><button class="primary" id="save">Guardar producto</button></form></dialog></main><div id="ticket"></div>
-<script src="catalogo.js?v=191"></script><script>
+<script src="catalogo195.js"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),money=n=>Number(n).toLocaleString('es-MX',{currency:'MXN',style:'currency'}), html=v=>esc(v??'');
 const cats=['Playeras y ropa','Tazas y termos','Etiquetas y stickers','Invitaciones','Papelería','CRISTAL','ACRILICO'];
@@ -301,9 +305,18 @@ $('list').onclick=async e=>{
  if(act==='verify'&&o.payment_method==='Mercado Pago')write(()=>api('/functions/v1/mercadopago-check-payment','POST',{order_id:o.folio,payment_id:o.mercado_pago_payment_id||null},''));
 };
 const form=$('productForm'),fields=form.elements;
+function addTier(r={}){
+ const row=document.createElement('div');row.className='row';
+ row.innerHTML='<label>Desde (pzas.)<input required type="number" min="2" max="999"></label><label>MXN por pieza<input required type="number" min=".01" step=".01"></label><button type="button">Quitar</button>';
+ const [q,v]=row.querySelectorAll('input');q.value=r.min??'';v.value=r.price??'';
+ row.querySelector('button').onclick=()=>row.remove();$('tiers').append(row);
+}
+$('addTier').onclick=()=>addTier();
+$('bulkEnabled').onchange=()=>{if($('bulkEnabled').checked&&!$('tiers').children.length)addTier()};
 function edit(p){
  if(busy||loading)return;
- editing=p;form.reset();$('editError').textContent='';$('editTitle').textContent=p?'Editar producto':'Nuevo producto';
+ editing=p;form.reset();
+ $('bulkEnabled').checked=!!p?.bulk_enabled;$('tiers').replaceChildren();(p?.bulk_prices||[]).forEach(addTier);$('editError').textContent='';$('editTitle').textContent=p?'Editar producto':'Nuevo producto';
  fields.namedItem('category').innerHTML=options(cats,p?.category||$('filter').value);
  for(const k of ['name','description','price','sort_order','stock'])fields.namedItem(k).value=p?.[k]??(k==='sort_order'?1000:'');
  for(const k of ['active','editable'])fields.namedItem(k).checked=p?.[k]??true;
@@ -340,6 +353,8 @@ form.onsubmit=e=>{
  const p=editing,f=chosen,d=Object.fromEntries(new FormData(form));
  const product={name:d.name.trim(),price:Number(d.price),category:d.category,sort_order:Number(d.sort_order),description:d.description.trim(),active:!!d.active,editable:!!d.editable,image_key:removed||!p?logoKey:p.image_key||null,image_url:removed?null:p?.image_url||null};
  $('editError').textContent='';
+ try{Object.assign(product,bulkFields(product.price,$('bulkEnabled').checked,Array.from($('tiers').children,r=>{const [q,v]=r.querySelectorAll('input');return {min:q.value,price:v.value}})))}
+ catch(err){$('editError').textContent=err.message;return}
  if(!product.name||!cats.includes(product.category)){$('editError').textContent='Revisa el nombre y la categoría.';return}
  if(!p&&products.some(x=>x.name.trim().toLowerCase()===product.name.toLowerCase())&&!confirm('Ya hay un producto llamado «'+product.name+'». ¿Quieres crear otro con el mismo nombre?'))return;
  write(async()=>{

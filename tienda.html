@@ -69,11 +69,11 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 <div id="checkout"><label>Entrega<select id="delivery">
 <option value="Recoger en Acatlipa · Miguel Hidalgo 21, Acatlipa Centro, 62586 Temixco, Mor." data-map="https://maps.app.goo.gl/mFedWqUU5KRUkwkL9">1. Recoger en Acatlipa · Temixco</option>
 <option value="Recoger en Cuernavaca · José Ma. Morelos y Pavón, Cuernavaca Centro, Centro, 62000 Cuernavaca, Mor." data-map="https://maps.app.goo.gl/77TAZ5oF7M2nfHF28">2. Recoger en Cuernavaca Centro</option>
-<option>Envío a domicilio</option></select></label>
+<option disabled value="Envío a domicilio">Envío a domicilio · No disponible</option></select></label>
 <div id="pickupInfo" aria-live="polite" style="background:#1b1f38;border-radius:12px;padding:12px 16px;margin:10px 0 16px">
 <div id="pickupAddress"></div>
 <a id="pickupMap" target="_blank" rel="noopener noreferrer" style="color:var(--cyan);font-weight:bold;display:inline-block;padding:8px 0">Ver en Google Maps ↗</a></div><div class="row"><b>Subtotal estimado</b><strong id="total"></strong></div>
-<p>El envío y los trabajos especiales se cotizan por separado. Si necesitas una cotización, consúltanos antes de pagar.</p>
+<p>Por ahora solo ofrecemos recogida en Acatlipa o Cuernavaca. Los trabajos especiales se cotizan por separado. Si necesitas una cotización, consúltanos antes de pagar.</p>
 <button class="btn" id="buy">Continuar al pago →</button>
 <a class="btn secondary" style="margin-top:10px" id="send" target="_blank" rel="noopener">Cotizar por WhatsApp ↗</a></div>
 <button class="btn secondary closeCart" style="margin-top:10px">Seguir comprando</button></dialog>
@@ -226,7 +226,9 @@ function renderCart(){
  $('items').append(row);
  });
  $('total').textContent=money(sum/100);
- const delivery=$('delivery'),map=delivery.selectedOptions[0].dataset.map;
+ const delivery=$('delivery');
+ if(!delivery.selectedOptions[0]?.dataset.map)delivery.selectedIndex=0;
+ const map=delivery.selectedOptions[0].dataset.map;
  $('pickupInfo').hidden=!map;
  $('pickupAddress').textContent=map?delivery.value.split(' · ')[1]:'';
  if(map)$('pickupMap').href=map;else $('pickupMap').removeAttribute('href');

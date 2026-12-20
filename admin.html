@@ -22,7 +22,8 @@ article,dialog,#login{border:1px solid #363953;border-radius:18px;background:#12
 <dialog id="edit"><form id="productForm" method="post"><div class="row between"><h2 id="editTitle">Producto</h2><button type="button" id="cancel">Cerrar</button></div>
 <label>Existencias · deja vacío para ilimitadas<input type="number" min="0" max="999999999" name="stock"></label><label>Nombre<input name="name" maxlength="120" required></label><div class="row"><label class="grow">Precio en MXN<input name="price" type="number" min="0.01" max="999999" step=".01" required></label><label class="grow">Orden<input type="number" name="sort_order" min="0" max="2147483647" required></label></div>
 <label>Categoría<select name="category"></select></label><label>Descripción<textarea name="description" rows="2" maxlength="1000"></textarea></label>
-<img id="thumb" alt="Foto del producto"><label>Foto JPG, PNG o WebP de hasta 5 MB<input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<img id="thumb" alt="Foto del producto"><div class="row"><input id="file" hidden type="file" accept="image/jpeg,image/png,image/webp"><button type="button" id="choosePhoto">Agregar foto</button><button type="button" id="removePhoto">Quitar foto</button><button type="button" id="undoPhoto">Deshacer</button></div>
+<small id="photoNote" role="status"></small><small>JPG, PNG o WebP de hasta 5 MB. Los cambios se aplican al guardar.</small>
 <label><input type="checkbox" name="active"> Visible en la tienda y la app</label><label><input type="checkbox" name="editable"> Permitir personalización</label>
 <p id="editError" role="alert"></p><button class="primary" id="save">Guardar producto</button></form></dialog></main><div id="ticket"></div>
 <script src="catalogo.js?v=191"></script><script>
@@ -288,20 +289,40 @@ function edit(p){
  fields.namedItem('category').innerHTML=options(cats,p?.category);
  for(const k of ['name','description','price','sort_order','stock'])fields.namedItem(k).value=p?.[k]??(k==='sort_order'?1000:'');
  for(const k of ['active','editable'])fields.namedItem(k).checked=p?.[k]??true;
- $('thumb').src=p?photo(p):'assets/ohana-logo.png';$('file').required=!p;$('edit').showModal();
+ resetPhoto();$('edit').showModal();
 }
 $('add').onclick=()=>edit(null);$('cancel').onclick=()=>$('edit').close();
 $('edit').oncancel=e=>{if(busy)e.preventDefault()};
+const logoKey='ohana-logo.png';
+let removed=false,chosen=null;
+function showPhoto(){
+ if(preview)URL.revokeObjectURL(preview);
+ preview=chosen?URL.createObjectURL(chosen):null;
+ const saved=editing&&(editing.image_url||editing.image_key!==logoKey);
+ const has=!!chosen||(!removed&&!!saved);
+ $('thumb').src=preview||(has?photo(editing):'assets/'+logoKey);
+ $('choosePhoto').textContent=has?'Cambiar foto':'Agregar foto';
+ $('removePhoto').hidden=!has;
+ $('undoPhoto').hidden=!chosen&&!removed;
+ $('photoNote').textContent=chosen?'Nueva foto seleccionada.':has?'Foto actual.':'Sin foto personalizada. Se mostrará el logo de OHANA.';
+}
+function resetPhoto(){removed=false;chosen=null;$('file').value='';showPhoto()}
+$('choosePhoto').onclick=()=>{if(!busy)$('file').click()};
 $('file').onchange=()=>{
- const f=$('file').files[0];if(preview)URL.revokeObjectURL(preview);
- $('thumb').src=f?(preview=URL.createObjectURL(f)):editing?photo(editing):'assets/ohana-logo.png';
+ const f=$('file').files[0];$('file').value='';
+ if(!f||busy)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(f.type)||!f.size||f.size>5242880){$('editError').textContent='Elige una foto JPG, PNG o WebP de hasta 5 MB.';return}
+ chosen=f;removed=false;$('editError').textContent='';showPhoto();
 };
+$('removePhoto').onclick=()=>{if(busy)return;chosen=null;removed=!!editing&&!!(editing.image_url||editing.image_key!==logoKey);showPhoto()};
+$('undoPhoto').onclick=()=>{if(!busy)resetPhoto()};
+$('edit').addEventListener('close',()=>{if(preview)URL.revokeObjectURL(preview);preview=null;chosen=null});
 form.onsubmit=e=>{
  e.preventDefault();
- const p=editing,f=$('file').files[0],d=Object.fromEntries(new FormData(form));
- const product={name:d.name.trim(),price:Number(d.price),category:d.category,sort_order:Number(d.sort_order),description:d.description.trim(),active:!!d.active,editable:!!d.editable,image_key:p?.image_key||null,image_url:p?.image_url||null};
+ const p=editing,f=chosen,d=Object.fromEntries(new FormData(form));
+ const product={name:d.name.trim(),price:Number(d.price),category:d.category,sort_order:Number(d.sort_order),description:d.description.trim(),active:!!d.active,editable:!!d.editable,image_key:removed||!p?logoKey:p.image_key||null,image_url:removed?null:p?.image_url||null};
  $('editError').textContent='';
- if(!product.name||!cats.includes(product.category)||(!p&&!f)){$('editError').textContent='Revisa el nombre, categoría y fotografía.';return}
+ if(!product.name||!cats.includes(product.category)){$('editError').textContent='Revisa el nombre y la categoría.';return}
  write(async()=>{
  const g=generation;
  if(f){

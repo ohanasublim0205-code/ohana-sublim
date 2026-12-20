@@ -132,7 +132,25 @@ function restore(k){
  try{if(localStorage.getItem(k+'2')!==null)return read(k+'2')}catch{}
  return read(k+'1').map(x=>typeof x==='number'?legacy[x]:{...x,i:legacy[x?.i]});
 }
-let cart=restore('ohana-order-v').filter(x=>x&&Number.isInteger(x.i)&&Number.isInteger(x.q)&&x.q>0&&x.q<=999&&typeof x.detail==='string');
+let cart=[];
+function cartKey204(){return member190?.id?'ohana-cart-v3:'+member190.id:null}
+function switchCart204(session){
+ const guest=!member190&&session?cart:[];
+ member190=session;
+ const key=cartKey204();
+ cart=key?read(key).filter(x=>x&&Number.isInteger(x.i)&&Number.isInteger(x.q)&&x.q>0&&x.q<=999&&typeof x.detail==='string'):[];
+ if(guest.length&&confirm('¿Quieres agregar a tu cuenta los artículos que elegiste como invitado en esta visita?')){
+  for(const item of guest){
+   const line=cart.find(x=>x.i===item.i&&x.detail===item.detail&&x.design===item.design&&x.q+item.q<=999);
+   if(line)line.q+=item.q;else cart.push(item);
+  }
+ }
+ slot203='';$('extra201').checked=false;$('delivery').selectedIndex=0;
+ $('changes').textContent='';
+ if(first){$('basket').textContent='Carrito (0)';return}
+ cart=cart.filter(valid196).map(x=>({...x,price:products[x.i][3]}));
+ renderCart();
+}
 const fav=new Set(restore('ohana-fav-v').filter(Number.isInteger));
 const labels={ropa:'Playeras y ropa',regalos:'Tazas y termos',etiquetas:'Etiquetas y stickers',invitaciones:'Invitaciones',papeleria:'Papelería',cristal:'CRISTAL',acrilico:'ACRILICO'};
 const requested=new URLSearchParams(location.search).get('categoria');
@@ -140,7 +158,7 @@ let filter=Object.keys(labels).includes(requested)?requested:'all',current=0;
 for(const b of $('filters').children)b.setAttribute('aria-pressed',b.dataset.id===filter);
 function save(){
  $('basket').textContent='Carrito ('+cart.reduce((a,x)=>a+x.q,0)+')';
- try{localStorage.setItem('ohana-order-v2',JSON.stringify(cart));localStorage.setItem('ohana-fav-v2',JSON.stringify([...fav]))}catch{}
+ try{const key=cartKey204();if(key&&!first)localStorage.setItem(key,JSON.stringify(cart));localStorage.setItem('ohana-fav-v2',JSON.stringify([...fav]))}catch{}
 }
 function show(){
  const query=clean($('search').value.trim());
@@ -315,9 +333,9 @@ watchCatalog(rows=>{
  }
  if(changed)$('changes').textContent='Actualizamos el carrito con los precios y productos disponibles.';
  $('basket').disabled=false;
+ const initial204=first;first=false;
  show();renderCart();
- if(first){
-  first=false;
+ if(initial204){
   const id=new URLSearchParams(location.search).get('producto');
   if(!id)return;
   const start=Number(id)||({taza:101,stickers:102,etiquetas:103,invitaciones:104,papeleria:105})[id];
@@ -406,7 +424,7 @@ async function submitAuth(reg){
  const d=await club.login($('clubEmail').value,$('clubPassword').value,reg,$('newUsername').value,$('newPhone').value);
  if(reg){authView('sent');return}
  if(!d)throw Error('Confirma tu correo antes de entrar.');
- member190=d.session;paint190(d.data);authView('login');
+ switchCart204(d.session);paint190(d.data);authView('login');
  }catch(err){if(reg)authView('register');message190(err.message)}finally{waiting=false;buttons.forEach(b=>b.disabled=false);$('clubPassword').value=''}
 }
 $('refreshClub').onclick=async()=>{
@@ -416,7 +434,7 @@ $('refreshClub').onclick=async()=>{
 };
 $('clubBtn').onclick=()=>{$('clubBox').showModal();if(member190)$('refreshClub').click()};
 $('leaveClub').onclick=()=>{
- club.logout(member190);member190=null;paint190(null);authView('login');message190('Sesión cerrada.');
+ club.logout(member190);switchCart204(null);paint190(null);authView('login');message190('Sesión cerrada.');
  $('payForm').reset();$('clubForm').reset();$('lastPurchase').hidden=true;receiptData=null;
  try{sessionStorage.removeItem(receiptKey)}catch{}
  if(location.hash.startsWith('#pedido=')){location.hash='';$('tracking').hidden=true;$('trackStatus').textContent=''}

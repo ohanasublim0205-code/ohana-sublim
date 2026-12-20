@@ -40,7 +40,7 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 <img id="photo" alt=""><small id="desc"></small>
 <div id="options" class="row"><label>Talla<select id="size"><option>CH</option><option>M</option><option>G</option><option>XG</option></select></label><label>Color<select id="color"><option>Blanco</option><option>Negro</option><option>Rojo</option><option>Azul</option><option>Rosa</option></select></label></div>
 <label>Personalización (opcional)<textarea id="note" maxlength="160" rows="2" placeholder="Nombre, frase o idea de diseño"></textarea></label>
-<div class="row"><label>Cantidad<input id="qty" type="number" min="1" max="99" value="1" required></label><strong id="price"></strong></div>
+<div id="scale" style="white-space:pre-line;color:var(--cyan);line-height:1.6"></div><div class="row"><label>Cantidad<input id="qty" type="number" min="1" max="999" value="1" required></label><strong id="price"></strong></div>
 <button class="btn">Agregar al carrito</button></form></dialog>
 <dialog id="cart" aria-labelledby="cartTitle"><div class="row"><h2 id="cartTitle">Tu carrito</h2><button class="close" aria-label="Cerrar">×</button></div><div id="items"></div>
 <div id="checkout"><label>Entrega<select id="delivery"><option>Recoger en tienda</option><option>Envío a domicilio</option></select></label><div class="row"><b>Subtotal estimado</b><strong id="total"></strong></div>
@@ -74,7 +74,7 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 <a class="btn" target="_blank" rel="noopener noreferrer" id="mpLink" hidden>Ir a Mercado Pago ↗</a>
 <button id="verifyPay" class="btn secondary" hidden>Consultar estado del pago</button>
 <a class="btn secondary" target="_blank" rel="noopener noreferrer" id="contactOrder">Consultar por WhatsApp ↗</a></dialog>
-<script src="catalogo.js?v=191"></script><script>
+<script src="catalogo195.js"></script><script>
 let products={},order=[],stars190=[],offer190='',member190=null;
 const $=id=>document.getElementById(id);
 const money=n=>'$'+n.toLocaleString('es-MX')+' MXN';
@@ -84,7 +84,7 @@ function restore(k){
  try{if(localStorage.getItem(k+'2')!==null)return read(k+'2')}catch{}
  return read(k+'1').map(x=>typeof x==='number'?legacy[x]:{...x,i:legacy[x?.i]});
 }
-let cart=restore('ohana-order-v').filter(x=>x&&Number.isInteger(x.i)&&Number.isInteger(x.q)&&x.q>0&&x.q<=99&&typeof x.detail==='string');
+let cart=restore('ohana-order-v').filter(x=>x&&Number.isInteger(x.i)&&Number.isInteger(x.q)&&x.q>0&&x.q<=999&&typeof x.detail==='string');
 const fav=new Set(restore('ohana-fav-v').filter(Number.isInteger));
 const labels={ropa:'Playeras y ropa',regalos:'Tazas y termos',etiquetas:'Etiquetas y stickers',invitaciones:'Invitaciones',papeleria:'Papelería',cristal:'CRISTAL',acrilico:'ACRILICO'};
 const requested=new URLSearchParams(location.search).get('categoria');
@@ -101,7 +101,7 @@ function show(){
  order.forEach(i=>{const [cat,name,file,price]=products[i];
  if(filter!=='all'&&!(filter==='stars'?stars190.includes(i):filter==='fav'?fav.has(i):filter===cat)||!clean(name).includes(query))return '';
  count++;
- groups[cat]=(groups[cat]||'')+'<article class="card"><button class="choose" data-open="'+i+'"><span class="product-image"><img loading="lazy" src="'+esc(file)+'" alt="'+esc(name)+'"></span><span class="card-body">'+(stars190.includes(i)?'<span class="star190">✦ Destacado</span>':'')+'<span class="title">'+esc(name)+'</span><span class="card-bottom"><span class="price">'+money(price)+'</span><span class="ask">Ver producto →</span></span></span></button><button class="heart" aria-label="Favorito '+esc(name)+'" aria-pressed="'+fav.has(i)+'" data-fav="'+i+'">'+(fav.has(i)?'♥':'♡')+'</button></article>'
+ groups[cat]=(groups[cat]||'')+'<article class="card"><button class="choose" data-open="'+i+'"><span class="product-image"><img loading="lazy" src="'+esc(file)+'" alt="'+esc(name)+'"></span><span class="card-body">'+(stars190.includes(i)?'<span class="star190">✦ Destacado</span>':'')+'<span class="title">'+esc(name)+'</span><span class="card-bottom"><span class="price">'+money(price)+(products[i][7]?.length?' · Mayoreo':'')+'</span><span class="ask">Ver producto →</span></span></span></button><button class="heart" aria-label="Favorito '+esc(name)+'" aria-pressed="'+fav.has(i)+'" data-fav="'+i+'">'+(fav.has(i)?'♥':'♡')+'</button></article>'
  });
  $('list').innerHTML=Object.keys(labels).filter(k=>groups[k]).map(k=>'<h2 class="group">'+labels[k]+'</h2>'+groups[k]).join('');
  $('status').textContent=count?count+(count===1?' producto':' productos')+' · Precios de referencia en MXN':filter==='fav'&&!fav.size?'Toca el corazón de un producto para guardarlo aquí.':!query&&labels[filter]?'Por ahora no hay productos disponibles en '+labels[filter]+'.':'Sin resultados. Prueba otra búsqueda o categoría.';
@@ -129,14 +129,19 @@ function openProduct(i){
  $('desc').textContent=(products[i][6]!=null?'Disponibles: '+products[i][6]+'. ':'')+desc+' '+money(price)+' por unidad.';
  $('note').parentElement.hidden=!products[i][5];
  $('options').hidden=cat!=='ropa';
- $('price').textContent=money(price);$('detail').showModal();
+ $('scale').textContent=products[i][7]?.length?'Mayoreo · Precio por pieza\n'+products[i][7].map(r=>'Desde '+r.min+' piezas · '+money(r.price)).join('\n')+'\nSe aplica el mejor precio entre cupón y mayoreo.':'';
+ $('qty').oninput();$('detail').showModal();
 }
-$('qty').oninput=()=>{$('price').textContent=$('qty').validity.valid?money(products[current][3]*Number($('qty').value)):''};
+function cartUnit(i,pct=0,extra=0){
+ const count=cart.reduce((n,x)=>x.i===i?n+x.q:n,extra);
+ return bestUnit(products[i][3],products[i][7],count,pct);
+}
+$('qty').oninput=()=>{const q=Number($('qty').value),u=cartUnit(current,0,q);$('price').textContent=$('qty').validity.valid?money(u)+' c/u · '+money(u*q):''};
 $('config').onsubmit=e=>{
  e.preventDefault();
  const detail=[products[current][0]==='ropa'?'Talla '+$('size').value+' · '+$('color').value:'',products[current][5]?$('note').value.trim():''].filter(Boolean).join(' · ');
  const q=Number($('qty').value);
- const match=cart.find(x=>x.i===current&&x.detail===detail&&x.q+q<=99);
+ const match=cart.find(x=>x.i===current&&x.detail===detail&&x.q+q<=999);
  if(match)match.q+=q;else cart.push({i:current,q,detail,price:products[current][3]});
  $('detail').close();renderCart();$('cart').showModal();
 };
@@ -146,12 +151,12 @@ function renderCart(){
  $('checkout').hidden=!cart.length;
  let sum=0,msg=['¡Hola, OHANA SUBLIM! Me gustaría confirmar este pedido:'];
  cart.forEach(({i,q,detail},j)=>{
- const [,name,file,price]=products[i];
+ const [,name,file]=products[i],price=cartUnit(i);
  sum+=Math.round(price*100)*q;
  msg.push(q+' × '+name+(detail?' ('+detail+')':'')+' — '+money(price*q));
  const row=document.createElement('div');row.className='line';
- row.innerHTML='<div class="row"><img alt="" src="'+esc(file)+'"><b>'+esc(name)+'</b><strong>'+money(price*q)+'</strong></div><small></small><div class="row"><button aria-label="Restar unidad" '+(q===1?'disabled':'')+'>−</button>'+q+'<button aria-label="Sumar unidad" '+(q===99?'disabled':'')+'>+</button><button class="remove">Quitar</button></div>';
- row.querySelector('small').textContent=detail;
+ row.innerHTML='<div class="row"><img alt="" src="'+esc(file)+'"><b>'+esc(name)+'</b><strong>'+money(price*q)+'</strong></div><small></small><div class="row"><button aria-label="Restar unidad" '+(q===1?'disabled':'')+'>−</button>'+q+'<button aria-label="Sumar unidad" '+(q===999?'disabled':'')+'>+</button><button class="remove">Quitar</button></div>';
+ row.querySelector('small').textContent=money(price)+' c/u · '+detail;
  const [minus,plus,del]=row.querySelectorAll('button');
  minus.onclick=()=>{cart[j].q--;renderCart()};
  plus.onclick=()=>{cart[j].q++;renderCart()};
@@ -261,4 +266,4 @@ async function highlights190(){
  }catch{if(!stars190.length){stars190=order.slice(0,4);if(order.length)show()}}
 }
 highlights190();setInterval(highlights190,120000);
-</script><script src="pedidos190.js"></script></body></html>
+</script><script src="pedidos195.js"></script></body></html>

@@ -66,7 +66,13 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 <div id="options196"></div><div id="progress196" role="status" style="margin:12px 0;font-weight:bold"></div><div id="scale" style="white-space:pre-line;color:var(--cyan);line-height:1.6"></div><div class="row"><label>Cantidad<input id="qty" type="number" min="1" max="999" value="1" required></label><strong id="price"></strong></div>
 <button class="btn">Agregar al carrito</button></form></dialog>
 <dialog id="cart" aria-labelledby="cartTitle"><div class="row"><h2 id="cartTitle">Tu carrito</h2><button class="close" aria-label="Cerrar">×</button></div><div id="items"></div>
-<div id="checkout"><label>Entrega<select id="delivery"><option>Recoger en tienda</option><option>Envío a domicilio</option></select></label><div class="row"><b>Subtotal estimado</b><strong id="total"></strong></div>
+<div id="checkout"><label>Entrega<select id="delivery">
+<option value="Recoger en Acatlipa · Miguel Hidalgo 21, Acatlipa Centro, 62586 Temixco, Mor." data-map="https://maps.app.goo.gl/mFedWqUU5KRUkwkL9">1. Recoger en Acatlipa · Temixco</option>
+<option value="Recoger en Cuernavaca · José Ma. Morelos y Pavón, Cuernavaca Centro, Centro, 62000 Cuernavaca, Mor." data-map="https://maps.app.goo.gl/77TAZ5oF7M2nfHF28">2. Recoger en Cuernavaca Centro</option>
+<option>Envío a domicilio</option></select></label>
+<div id="pickupInfo" aria-live="polite" style="background:#1b1f38;border-radius:12px;padding:12px 16px;margin:10px 0 16px">
+<div id="pickupAddress"></div>
+<a id="pickupMap" target="_blank" rel="noopener noreferrer" style="color:var(--cyan);font-weight:bold;display:inline-block;padding:8px 0">Ver en Google Maps ↗</a></div><div class="row"><b>Subtotal estimado</b><strong id="total"></strong></div>
 <p>El envío y los trabajos especiales se cotizan por separado. Si necesitas una cotización, consúltanos antes de pagar.</p>
 <button class="btn" id="buy">Continuar al pago →</button>
 <a class="btn secondary" style="margin-top:10px" id="send" target="_blank" rel="noopener">Cotizar por WhatsApp ↗</a></div>
@@ -220,7 +226,11 @@ function renderCart(){
  $('items').append(row);
  });
  $('total').textContent=money(sum/100);
- msg.push('Entrega: '+$('delivery').value,'Subtotal estimado: '+money(sum/100),'¿Me confirman el precio final y el tiempo de entrega?');
+ const delivery=$('delivery'),map=delivery.selectedOptions[0].dataset.map;
+ $('pickupInfo').hidden=!map;
+ $('pickupAddress').textContent=map?delivery.value.split(' · ')[1]:'';
+ if(map)$('pickupMap').href=map;else $('pickupMap').removeAttribute('href');
+ msg.push('Entrega: '+delivery.value,...(map?[map]:[]),'Subtotal estimado: '+money(sum/100),'¿Me confirman el precio final y el tiempo de entrega?');
  $('send').href='https://wa.me/5217776149962?text='+encodeURIComponent(msg.join('\n'));
 }
 $('basket').onclick=()=>{renderCart();$('cart').showModal()};
@@ -360,4 +370,4 @@ async function highlights190(){
 }
 if(accountReturn){message190(accountReturn);$('clubBtn').click()}
 highlights190();setInterval(highlights190,120000);
-</script><script src="pedidos196.js"></script></body></html>
+</script><script src="pedidos198.js"></script></body></html>

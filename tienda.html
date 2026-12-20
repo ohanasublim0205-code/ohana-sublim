@@ -23,7 +23,12 @@ button{cursor:pointer;color:inherit;background:none;border:0}nav{gap:8px;min-hei
 input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;padding:11px;border-radius:10px;font:inherit;width:100%;min-width:0;color-scheme:dark}#search{max-width:320px}label{display:block;flex:1;margin:10px 0}dialog{background:var(--panel);color:white;width:min(500px,94vw);border:1px solid #46496a;border-radius:20px;padding:22px;max-height:92dvh}dialog::backdrop{background:#040413d9}body:has(dialog[open]){overflow:hidden}dialog h2{font-size:25px;margin:8px 0}dialog .btn{width:100%}#photo{display:block;width:100%;height:26dvh;object-fit:contain;margin:12px auto}.line{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.line img{width:68px;height:68px;object-fit:contain}.line button{padding:8px 13px;border:1px solid #51546f;border-radius:10px}.line .remove{border:0;color:var(--cyan)}p,small{color:var(--muted)}[hidden]{display:none!important}
 @media(max-width:680px){.row.heading{display:block}#search{max-width:none}.brand{gap:5px;letter-spacing:0}.btn{padding:11px 13px;font-size:14px}.filter{font-size:14px;padding:7px 11px}.card-body{padding:13px}.title{font-size:16px}.heart{top:5px;right:5px;width:36px;height:36px;line-height:1}.wrap{padding:0 14px}dialog{padding:15px}.card-bottom{gap:4px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .group{grid-column:1/-1;font-size:26px;letter-spacing:-.6px;margin:18px 0 0;color:var(--cyan)}#pay .btn,#receipt .btn{margin-top:10px}#pay fieldset{border:1px solid var(--line);border-radius:12px;min-width:0}#payError{color:var(--cyan)}#folio{overflow-wrap:anywhere}button:disabled{opacity:.6;cursor:wait}#lastPurchase{margin-left:12px}#payForm label{min-width:0}
-#clubBtn{float:right}#clubBox{overflow-wrap:anywhere}#clubBox article{border-top:1px solid var(--line);padding:14px 0}
+#clubBtn{float:right;max-width:52%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#clubBox .btn{width:100%;justify-content:center}
+#clubBox h2{margin:0;font-size:26px}
+#clubMessage:not(:empty){padding:12px;border-radius:12px;background:#212448;color:#fff}
+#clubForm label{display:block;margin:12px 0}
+#clubBox #destination{padding:16px;background:#191c36;border-radius:12px}#clubBox{overflow-wrap:anywhere}#clubBox article{border-top:1px solid var(--line);padding:14px 0}
 #clubBox p{margin:6px 0 14px;color:#d3d7ec}#clubBox button{margin:4px 4px 4px 0}
 #clubBox .points{font-size:28px;color:var(--cyan);font-weight:bold}
 #offers{margin:14px 0;display:flex;flex-wrap:wrap;gap:10px}#offers:empty{display:none}
@@ -36,12 +41,21 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 <p id="sync" role="status">Cargando catálogo…</p><p id="changes" role="status"></p><p id="status" role="status"></p><div class="grid" id="list"></div>
 <p>¿Tienes un diseño propio? <a class="ask" href="https://wa.me/5217776149962">Escríbenos por WhatsApp ↗</a></p></main>
 <dialog id="clubBox" aria-labelledby="clubTitle">
-<div class="row"><h2 id="clubTitle">Mi cuenta</h2><button class="close" aria-label="Cerrar">×</button></div>
+<div class="row"><h2 id="clubTitle">Iniciar sesión</h2><button class="close" aria-label="Cerrar">×</button></div>
 <p>Acumula 1 punto por cada $50 MXN en compras pagadas con sesión iniciada. Canje aún no disponible.</p>
-<form id="clubForm"><label>Correo electrónico<input id="clubEmail" autocomplete="email" type="email" required></label>
-<label>Contraseña · mínimo 8 caracteres<input type="password" autocomplete="current-password" id="clubPassword" required minlength="8"></label>
-<button class="btn">Entrar</button><button class="btn secondary" value="new">Crear cuenta</button>
-<p>Tu sesión dura hasta que recargues o cierres esta página. También puedes comprar como invitado.</p></form>
+<form id="clubForm">
+<label>Correo electrónico<input id="clubEmail" autocomplete="email" type="email" required></label>
+<label id="userLabel" hidden>Nombre de usuario<input id="newUsername" autocomplete="nickname" minlength="2" maxlength="32" placeholder="Cómo quieres que te llamemos" disabled></label>
+<label>Contraseña<input type="password" autocomplete="current-password" id="clubPassword" required minlength="8" placeholder="Mínimo 8 caracteres"></label>
+<label id="telLabel" hidden>Teléfono<input id="newPhone" type="tel" autocomplete="tel" placeholder="10 dígitos en México" maxlength="24" disabled></label>
+<button class="btn" id="mainAuth" type="submit">Iniciar sesión</button>
+<button class="btn secondary" id="switchAuth" type="button">Crear cuenta</button>
+</form>
+<div id="verifyPanel" hidden>
+<p id="destination"></p>
+<button class="btn" id="sendEmail" type="button">Enviar confirmación por correo</button>
+<button class="filter" id="backAuth" type="button">Volver al registro</button>
+</div>
 <div id="member" hidden><p id="memberEmail"></p><button id="refreshClub" class="filter">Actualizar</button><button id="leaveClub" class="filter">Cerrar sesión</button></div>
 <p role="status" id="clubMessage"></p><div id="history190"></div></dialog>
 <dialog id="detail" aria-labelledby="name"><form id="config">
@@ -250,12 +264,18 @@ watchCatalog(rows=>{
   if(d.admin)throw Error('Usa un correo diferente al del administrador para comprar.');
   return d;
  }
- async function login(email,password,register){
+ async function login(email,password,register,username="",phone=""){
   email=email.trim().toLowerCase();
   if(!/^\S+@\S+\.\S+$/.test(email)||password.length<8)throw Error('Indica tu correo y una contraseña de al menos 8 caracteres.');
-  const d=await request('/auth/v1/'+(register?'signup':'token?grant_type=password'),{email,password});
-  if(!d.access_token)return null;
-  const session={token:d.access_token,email,id:d.user.id};
+  username=username.trim();phone=phone.replace(/[\s().-]/g,'');
+  if(register){
+   if(username.length<2||username.length>32)throw Error('Escribe un nombre de usuario de 2 a 32 caracteres.');
+   if(/^\d{10}$/.test(phone))phone='+52'+phone;
+   if(!/^\+[1-9]\d{7,14}$/.test(phone))throw Error('Escribe 10 dígitos para México o incluye el prefijo internacional con +.');
+  }
+  const d=await request('/auth/v1/'+(register?'signup':'token?grant_type=password'),register?{email,password,data:{username,contact_phone:phone}}:{email,password});
+  if(register||!d.access_token)return null;
+  const session={token:d.access_token,email,id:d.user.id,username:String(d.user.user_metadata?.username||"").trim().slice(0,32)||email.split("@")[0]};
   try{return {session,data:await me(session)}}catch(e){logout(session);throw e}
  }
  async function logout(s){try{await request('/auth/v1/logout?scope=local',{},s)}catch{}}
@@ -268,22 +288,53 @@ function paint190(data){
  $('clubForm').hidden=!!member190;
  $('member').hidden=!member190;
  $('memberEmail').textContent=member190?.email||'';
- $('clubBtn').textContent=member190?'Mi cuenta · Pedidos':'Mi cuenta';
+ $('clubBtn').textContent=member190?member190.username:'Mi cuenta';
  $('history190').innerHTML=data?'<div class="points">'+Number(data.points)+' puntos</div><h3>Mis pedidos</h3>'+(data.orders.map(o=>'<article><strong>'+esc(o.folio)+' · '+money(o.total)+'</strong><p>'+new Date(o.created_at).toLocaleDateString('es-MX')+' · '+esc(o.products)+'</p>'+esc(o.order_status)+' · '+esc(o.payment_status)+'<br><a class="ask" href="#pedido='+encodeURIComponent(o.ticket)+'">Ver seguimiento →</a></article>').join('')||'Tus compras con esta cuenta aparecerán aquí.'):'';
 }
 $('history190').onclick=e=>{if(e.target.closest('a')){$('clubBox').close();setTimeout(()=>{$('trackRefresh').click();$('tracking').scrollIntoView()},60)}};
 const message190=t=>$('clubMessage').textContent=t;
-$('clubForm').onsubmit=async e=>{
- e.preventDefault();
- const reg=e.submitter?.value==='new';
- const buttons=$('clubForm').querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
- message190('Un momento…');
- try{
- const d=await club.login($('clubEmail').value,$('clubPassword').value,reg);
- if(!d)return message190('Si recibes el correo, confirma tu cuenta y vuelve aquí para entrar. Si ya tienes cuenta, inicia sesión.');
- member190=d.session;paint190(d.data);message190('');
- }catch(err){message190(err.message)}finally{buttons.forEach(b=>b.disabled=false);$('clubPassword').value=''}
+let authStep='login',waiting=false;
+function authView(step){
+ authStep=step;
+ const reg=step==='register',entry=reg||step==='login';
+ $('clubTitle').textContent=member190?member190.username:({login:'Iniciar sesión',register:'Crear cuenta',choose:'Confirma tu cuenta',sent:'Revisa tu correo'})[step];
+ $('clubForm').hidden=!entry||!!member190;
+ $('verifyPanel').hidden=entry||!!member190;
+ $('userLabel').hidden=$('telLabel').hidden=!reg;
+ for(const id of ['newUsername','newPhone']){$(id).required=reg;$(id).disabled=!reg}
+ $('clubPassword').autocomplete=reg?'new-password':'current-password';
+ $('mainAuth').textContent=reg?'Crear cuenta':'Iniciar sesión';
+ $('switchAuth').textContent=reg?'Ya tengo cuenta · Iniciar sesión':'Crear cuenta';
+ $('sendEmail').hidden=step!=='choose';
+ $('backAuth').textContent=step==='sent'?'Ir al inicio de sesión':'Volver al registro';
+ $('destination').textContent=step==='sent'?'Abre el enlace de confirmación que enviamos a '+$('clubEmail').value+'. Si ya tienes cuenta, inicia sesión.':'Confirma tu registro con el correo '+$('clubEmail').value+'.';
+ message190('');
+}
+$('switchAuth').onclick=()=>{if(!waiting){$('clubPassword').value='';authView(authStep==='login'?'register':'login')}};
+$('backAuth').onclick=()=>{if(!waiting)authView(authStep==='sent'?'login':'register')};
+$('clubBox').addEventListener('close',()=>{if(!waiting){$('clubForm').reset();authView('login')}});
+$('clubForm').onsubmit=e=>{
+ e.preventDefault();if(waiting)return;
+ if(authStep==='register'){
+ const name=$('newUsername').value.trim(),phone=$('newPhone').value.replace(/[\s().-]/g,'');
+ if(name.length<2)return message190('Escribe al menos 2 caracteres en el nombre de usuario.');
+ if(!/^(?:\d{10}|\+[1-9]\d{7,14})$/.test(phone))return message190('Escribe 10 dígitos o incluye el prefijo internacional con +.');
+ authView('choose');return;
+ }
+ if(authStep==='login')submitAuth(false);
 };
+$('sendEmail').onclick=()=>{if(authStep==='choose')submitAuth(true)};
+async function submitAuth(reg){
+ if(waiting)return;waiting=true;
+ const buttons=$('clubBox').querySelectorAll('button:not(.close)');buttons.forEach(b=>b.disabled=true);
+ message190(reg?'Enviando confirmación…':'Iniciando sesión…');
+ try{
+ const d=await club.login($('clubEmail').value,$('clubPassword').value,reg,$('newUsername').value,$('newPhone').value);
+ if(reg){authView('sent');return}
+ if(!d)throw Error('Confirma tu correo antes de entrar.');
+ member190=d.session;paint190(d.data);authView('login');
+ }catch(err){if(reg)authView('register');message190(err.message)}finally{waiting=false;buttons.forEach(b=>b.disabled=false);$('clubPassword').value=''}
+}
 $('refreshClub').onclick=async()=>{
  const s=member190;if(!s)return;
  message190('Consultando…');
@@ -291,7 +342,7 @@ $('refreshClub').onclick=async()=>{
 };
 $('clubBtn').onclick=()=>{$('clubBox').showModal();if(member190)$('refreshClub').click()};
 $('leaveClub').onclick=()=>{
- club.logout(member190);member190=null;paint190(null);message190('Sesión cerrada.');
+ club.logout(member190);member190=null;paint190(null);authView('login');message190('Sesión cerrada.');
  $('payForm').reset();$('clubForm').reset();$('lastPurchase').hidden=true;receiptData=null;
  try{sessionStorage.removeItem(receiptKey)}catch{}
  if(location.hash.startsWith('#pedido=')){location.hash='';$('tracking').hidden=true;$('trackStatus').textContent=''}

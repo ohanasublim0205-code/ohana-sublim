@@ -67,20 +67,24 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 <button class="btn">Agregar al carrito</button></form></dialog>
 <dialog id="cart" aria-labelledby="cartTitle"><div class="row"><h2 id="cartTitle">Tu carrito</h2><button class="close" aria-label="Cerrar">×</button></div><div id="items"></div>
 <div id="checkout"><label>Entrega<select id="delivery">
-<option value="Recoger en Acatlipa · Miguel Hidalgo 21, Acatlipa Centro, 62586 Temixco, Mor." data-map="https://maps.app.goo.gl/mFedWqUU5KRUkwkL9">1. Recoger en Acatlipa · Temixco</option>
-<option value="Recoger en Cuernavaca · José Ma. Morelos y Pavón, Cuernavaca Centro, Centro, 62000 Cuernavaca, Mor." data-map="https://maps.app.goo.gl/77TAZ5oF7M2nfHF28">2. Recoger en Cuernavaca Centro</option>
-<option value="Recoger en Xochitepec · Crisantemos Mz. 68 Lt. 1, Morelos, 62790 Xochitepec, Mor." data-map="https://maps.app.goo.gl/hFQfoiG9jvwAby2VA">3. Recoger en Xochitepec</option>
+<option value="Recoger en Acatlipa · Miguel Hidalgo 21, Acatlipa Centro, 62586 Temixco, Mor." data-map="https://maps.app.goo.gl/mFedWqUU5KRUkwkL9" data-hours="Miércoles de 3:00 p. m. a 4:30 p. m.">1. Recoger en Acatlipa · Temixco</option>
+<option value="Recoger en Cuernavaca · José Ma. Morelos y Pavón, Cuernavaca Centro, Centro, 62000 Cuernavaca, Mor." data-map="https://maps.app.goo.gl/77TAZ5oF7M2nfHF28" data-hours="Todos los días de 10:00 a. m. a 7:00 p. m.">2. Recoger en Cuernavaca Centro</option>
+<option value="Recoger en Xochitepec · Crisantemos Mz. 68 Lt. 1, Morelos, 62790 Xochitepec, Mor." data-map="https://maps.app.goo.gl/hFQfoiG9jvwAby2VA" data-hours="Jueves y domingos de 11:00 a. m. a 12:30 p. m.">3. Recoger en Xochitepec</option>
 <option disabled value="Envío a domicilio">Envío a domicilio · No disponible</option></select></label>
 <div id="pickupInfo" aria-live="polite" style="background:#1b1f38;border-radius:12px;padding:12px 16px;margin:10px 0 16px">
 <div id="pickupAddress"></div>
-<a id="pickupMap" target="_blank" rel="noopener noreferrer" style="color:var(--cyan);font-weight:bold;display:inline-block;padding:8px 0">Ver en Google Maps ↗</a></div><div class="row"><b>Subtotal estimado</b><strong id="total"></strong></div>
-<p>Por ahora solo ofrecemos recogida en Acatlipa, Cuernavaca o Xochitepec. Los trabajos especiales se cotizan por separado. Si necesitas una cotización, consúltanos antes de pagar.</p>
+<strong id="pickupHours" style="display:block;color:var(--cyan);margin-top:8px"></strong>
+<div id="pickupFee" style="font-size:14px;margin-top:6px">En otro día u horario se cobran $30.00 MXN por pedido. Acuerda la entrega por WhatsApp antes de pagar.</div>
+<a id="pickupMap" target="_blank" rel="noopener noreferrer" style="color:var(--cyan);font-weight:bold;display:inline-block;padding:8px 0">Ver en Google Maps ↗</a></div>
+<label style="display:flex;gap:10px;align-items:center;cursor:pointer;margin-bottom:12px"><input type="checkbox" autocomplete="off" id="extra201" style="width:20px;height:20px;accent-color:var(--pink)">Entrega fuera de horario (+$30.00 MXN)</label>
+<div id="break201" hidden></div><div class="row"><b>Total estimado</b><strong id="total"></strong></div>
+<p>Los trabajos especiales se cotizan por separado.</p>
 <button class="btn" id="buy">Continuar al pago →</button>
 <a class="btn secondary" style="margin-top:10px" id="send" target="_blank" rel="noopener">Cotizar por WhatsApp ↗</a></div>
 <button class="btn secondary closeCart" style="margin-top:10px">Seguir comprando</button></dialog>
 <dialog id="pay" aria-labelledby="payTitle"><form id="payForm">
 <div class="row"><h2 id="payTitle">Finalizar pedido</h2><button type="button" class="close" aria-label="Cerrar">×</button></div>
-<p id="summaryPay"></p><label>Cupón opcional<input id="coupon" maxlength="24" autocomplete="off"></label><button type="button" class="filter" id="applyCoupon">Aplicar cupón</button><p aria-live="polite" id="discount"></p>
+<p id="summaryPay"></p><p id="payHours" style="border-left:3px solid var(--cyan);padding-left:12px"></p><label>Cupón opcional<input id="coupon" maxlength="24" autocomplete="off"></label><button type="button" class="filter" id="applyCoupon">Aplicar cupón</button><p aria-live="polite" id="discount"></p>
 <label>Nombre completo<input name="customer" required maxlength="100" autocomplete="name" pattern=".*\S.*"></label>
 <label>WhatsApp (10 dígitos)<input type="tel" name="phone" required pattern="[0-9]{10}" maxlength="10" inputmode="numeric" autocomplete="tel-national"></label>
 <label>Correo electrónico (opcional)<input name="email" type="email" maxlength="160" autocomplete="email"></label>
@@ -208,6 +212,8 @@ $('config').onsubmit=e=>{
  }
  $('detail').close();renderCart();$('cart').showModal();
 };
+function extraFee(){return $('extra201').checked?30:0}
+function pickupMethod(){return (extraFee()?'Fuera de horario · ':'')+$('delivery').value}
 function renderCart(){
  save();
  $('items').textContent=cart.length?'':'Tu carrito está vacío.';
@@ -226,18 +232,25 @@ function renderCart(){
  del.onclick=()=>{cart.splice(j,1);renderCart()};
  $('items').append(row);
  });
- $('total').textContent=money(sum/100);
+ if(!cart.length)$('extra201').checked=false;
+ $('break201').hidden=!extraFee();
+ $('break201').textContent='Productos '+money(sum/100)+' · Entrega $30.00 MXN';
+ $('total').textContent=money((sum+extraFee()*100)/100);
  const delivery=$('delivery');
  if(!delivery.selectedOptions[0]?.dataset.map)delivery.selectedIndex=0;
- const map=delivery.selectedOptions[0].dataset.map;
+ const {map,hours}=delivery.selectedOptions[0].dataset;
+ const fee=extraFee()?'Entrega fuera de horario · +$30.00 MXN por pedido. Coordina el día y la hora por WhatsApp.':'Entrega en horario regular sin cargo.';
+ $('pickupHours').textContent=hours;
+ $('payHours').textContent='Horario regular · '+hours+' '+fee;
  $('pickupInfo').hidden=!map;
  $('pickupAddress').textContent=map?delivery.value.split(' · ')[1]:'';
  if(map)$('pickupMap').href=map;else $('pickupMap').removeAttribute('href');
- msg.push('Entrega: '+delivery.value,...(map?[map]:[]),'Subtotal estimado: '+money(sum/100),'¿Me confirman el precio final y el tiempo de entrega?');
+ msg.push('Entrega: '+delivery.value,...(map?[hours,fee,map]:[]),'Total estimado: '+money((sum+extraFee()*100)/100),'¿Me confirman el precio final y el tiempo de entrega?');
  $('send').href='https://wa.me/5217776149962?text='+encodeURIComponent(msg.join('\n'));
 }
 $('basket').onclick=()=>{renderCart();$('cart').showModal()};
-$('delivery').onchange=renderCart;
+$('delivery').onchange=()=>{$('extra201').checked=false;renderCart()};
+$('extra201').onchange=renderCart;
 document.querySelectorAll('.close,.closeCart').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 let first=true;
 $('basket').disabled=true;
@@ -373,4 +386,4 @@ async function highlights190(){
 }
 if(accountReturn){message190(accountReturn);$('clubBtn').click()}
 highlights190();setInterval(highlights190,120000);
-</script><script src="pedidos198.js"></script></body></html>
+</script><script src="pedidos201.js"></script></body></html>

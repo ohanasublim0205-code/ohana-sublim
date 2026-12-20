@@ -23,7 +23,7 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 <header><nav class="wrap"><a class="brand" href="./index.html"><img src="assets/ohana-logo.png" alt="">OHANA SUBLIM</a><button class="btn" id="basket">Carrito (0)</button></nav></header>
 <main class="wrap"><button class="filter" id="clubBtn">Mi cuenta</button><a href="index.html" class="eyebrow">← Inicio</a>
 <div id="tracking" hidden role="status"><p id="trackStatus"></p><button class="filter" id="trackRefresh">Actualizar seguimiento</button></div><button hidden id="lastPurchase" class="filter">Consultar último pedido</button><div class="row heading"><h1>Tienda<span>.</span></h1><input type="search" id="search" placeholder="Buscar producto o diseño…" aria-label="Buscar productos"></div>
-<div id="offers"></div><div class="filters" id="filters"><button class="filter" data-id="all" aria-pressed="true">Todo</button><button class="filter" data-id="stars">✦ Destacados</button><button class="filter" data-id="ropa">Playeras y ropa</button><button class="filter" data-id="regalos">Tazas y termos</button><button class="filter" data-id="etiquetas">Etiquetas y stickers</button><button class="filter" data-id="invitaciones">Invitaciones</button><button class="filter" data-id="papeleria">Papelería</button><button class="filter" data-id="fav">♥ Favoritos</button></div>
+<div id="offers"></div><div class="filters" id="filters"><button class="filter" data-id="all" aria-pressed="true">Todo</button><button class="filter" data-id="stars">✦ Destacados</button><button class="filter" data-id="ropa">Playeras y ropa</button><button class="filter" data-id="regalos">Tazas y termos</button><button class="filter" data-id="etiquetas">Etiquetas y stickers</button><button class="filter" data-id="invitaciones">Invitaciones</button><button class="filter" data-id="papeleria">Papelería</button><button class="filter" data-id="cristal">CRISTAL</button><button class="filter" data-id="acrilico">ACRILICO</button><button class="filter" data-id="fav">♥ Favoritos</button></div>
 <p id="sync" role="status">Cargando catálogo…</p><p id="changes" role="status"></p><p id="status" role="status"></p><div class="grid" id="list"></div>
 <p>¿Tienes un diseño propio? <a class="ask" href="https://wa.me/5217776149962">Escríbenos por WhatsApp ↗</a></p></main>
 <dialog id="clubBox" aria-labelledby="clubTitle">
@@ -74,7 +74,7 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 <a class="btn" target="_blank" rel="noopener noreferrer" id="mpLink" hidden>Ir a Mercado Pago ↗</a>
 <button id="verifyPay" class="btn secondary" hidden>Consultar estado del pago</button>
 <a class="btn secondary" target="_blank" rel="noopener noreferrer" id="contactOrder">Consultar por WhatsApp ↗</a></dialog>
-<script src="catalogo.js?v=850"></script><script>
+<script src="catalogo.js?v=191"></script><script>
 let products={},order=[],stars190=[],offer190='',member190=null;
 const $=id=>document.getElementById(id);
 const money=n=>'$'+n.toLocaleString('es-MX')+' MXN';
@@ -86,7 +86,7 @@ function restore(k){
 }
 let cart=restore('ohana-order-v').filter(x=>x&&Number.isInteger(x.i)&&Number.isInteger(x.q)&&x.q>0&&x.q<=99&&typeof x.detail==='string');
 const fav=new Set(restore('ohana-fav-v').filter(Number.isInteger));
-const labels={ropa:'Playeras y ropa',regalos:'Tazas y termos',etiquetas:'Etiquetas y stickers',invitaciones:'Invitaciones',papeleria:'Papelería'};
+const labels={ropa:'Playeras y ropa',regalos:'Tazas y termos',etiquetas:'Etiquetas y stickers',invitaciones:'Invitaciones',papeleria:'Papelería',cristal:'CRISTAL',acrilico:'ACRILICO'};
 const requested=new URLSearchParams(location.search).get('categoria');
 let filter=Object.keys(labels).includes(requested)?requested:'all',current=0;
 for(const b of $('filters').children)b.setAttribute('aria-pressed',b.dataset.id===filter);
@@ -104,7 +104,7 @@ function show(){
  groups[cat]=(groups[cat]||'')+'<article class="card"><button class="choose" data-open="'+i+'"><span class="product-image"><img loading="lazy" src="'+esc(file)+'" alt="'+esc(name)+'"></span><span class="card-body">'+(stars190.includes(i)?'<span class="star190">✦ Destacado</span>':'')+'<span class="title">'+esc(name)+'</span><span class="card-bottom"><span class="price">'+money(price)+'</span><span class="ask">Ver producto →</span></span></span></button><button class="heart" aria-label="Favorito '+esc(name)+'" aria-pressed="'+fav.has(i)+'" data-fav="'+i+'">'+(fav.has(i)?'♥':'♡')+'</button></article>'
  });
  $('list').innerHTML=Object.keys(labels).filter(k=>groups[k]).map(k=>'<h2 class="group">'+labels[k]+'</h2>'+groups[k]).join('');
- $('status').textContent=count?count+(count===1?' producto':' productos')+' · Precios de referencia en MXN':filter==='fav'&&!fav.size?'Toca el corazón de un producto para guardarlo aquí.':'Sin resultados. Prueba otra búsqueda o categoría.';
+ $('status').textContent=count?count+(count===1?' producto':' productos')+' · Precios de referencia en MXN':filter==='fav'&&!fav.size?'Toca el corazón de un producto para guardarlo aquí.':!query&&labels[filter]?'Por ahora no hay productos disponibles en '+labels[filter]+'.':'Sin resultados. Prueba otra búsqueda o categoría.';
 }
 $('search').oninput=show;
 $('filters').onclick=e=>{

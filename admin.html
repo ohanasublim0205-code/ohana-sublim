@@ -22,7 +22,11 @@ article,dialog,#login{border:1px solid #363953;border-radius:18px;background:#12
 <dialog id="edit"><form id="productForm" method="post"><div class="row between"><h2 id="editTitle">Producto</h2><button type="button" id="cancel">Cerrar</button></div>
 <label>Existencias · deja vacío para ilimitadas<input type="number" min="0" max="999999999" name="stock"></label><label>Nombre<input name="name" maxlength="120" required></label><div class="row"><label class="grow">Precio en MXN<input name="price" type="number" min="0.01" max="999999" step=".01" required></label><label class="grow">Orden<input type="number" name="sort_order" min="0" max="2147483647" required></label></div>
 <fieldset style="border:1px solid #696989;border-radius:12px;min-width:0">
-<legend>Mayoreo</legend><label><input type="checkbox" id="bulkEnabled" style="width:auto"> Activar precios por cantidad</label>
+<legend>Diseños o colores</legend><small>Una foto por opción. Comparten precio e inventario. Deja la lista vacía para vender sin opciones.</small>
+<div id="designs"></div><button type="button" id="newDesign">+ Agregar diseño</button></fieldset>
+<fieldset style="border:1px solid #696989;border-radius:12px;min-width:0"><legend>Mayoreo</legend>
+<label>Grupo de mayoreo (opcional)<input id="group196" list="groups196" maxlength="60" placeholder="Ej. Esferas acrílicas"></label><datalist id="groups196"></datalist>
+<small>Solo para sumar productos separados. Usa el mismo grupo y activa el mayoreo en cada ficha. Cada producto conserva sus propios precios.</small><label><input type="checkbox" id="bulkEnabled" style="width:auto"> Activar precios por cantidad</label>
 <small>El precio aplica a todas las piezas de este producto. Con cupón se elige el mejor precio, sin acumular.</small>
 <div id="tiers"></div><button type="button" id="addTier">+ Agregar precio</button></fieldset>
 <label>Categoría<select name="category"></select></label><label>Descripción<textarea name="description" rows="2" maxlength="1000"></textarea></label>
@@ -30,7 +34,7 @@ article,dialog,#login{border:1px solid #363953;border-radius:18px;background:#12
 <small id="photoNote" role="status"></small><small>JPG, PNG o WebP de hasta 5 MB. Los cambios se aplican al guardar.</small>
 <label><input type="checkbox" name="active"> Visible en la tienda y la app</label><label><input type="checkbox" name="editable"> Permitir personalización</label>
 <p id="editError" role="alert"></p><button class="primary" id="save">Guardar producto</button></form></dialog></main><div id="ticket"></div>
-<script src="catalogo195.js"></script><script>
+<script src="catalogo196.js"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),money=n=>Number(n).toLocaleString('es-MX',{currency:'MXN',style:'currency'}), html=v=>esc(v??'');
 const cats=['Playeras y ropa','Tazas y termos','Etiquetas y stickers','Invitaciones','Papelería','CRISTAL','ACRILICO'];
@@ -313,9 +317,23 @@ function addTier(r={}){
 }
 $('addTier').onclick=()=>addTier();
 $('bulkEnabled').onchange=()=>{if($('bulkEnabled').checked&&!$('tiers').children.length)addTier()};
+function designRow(r={}){
+ const row=document.createElement('div');
+ row.style.cssText='margin:14px 0;padding-bottom:12px;border-bottom:1px solid #585270';
+ row.innerHTML='<div class="row"><img width="68" height="68" style="object-fit:contain" alt=""><input type="text" maxlength="50" required placeholder="Nombre del diseño" aria-label="Nombre del diseño"><button type="button">Quitar</button></div><input aria-label="Foto del diseño" type="file" accept="image/jpeg,image/png,image/webp">';
+ const [n,f]=row.querySelectorAll('input'),img=row.querySelector('img');
+ n.value=r.name||'';row.saved=r.url||'';img.src=row.saved||'assets/ohana-logo.png';
+ f.onchange=()=>{if(row.tmp)URL.revokeObjectURL(row.tmp);row.tmp=f.files[0]?URL.createObjectURL(f.files[0]):'';img.src=row.tmp||row.saved||'assets/ohana-logo.png'};
+ row.querySelector('button').onclick=()=>{if(row.tmp)URL.revokeObjectURL(row.tmp);row.remove()};
+ $('designs').append(row);
+}
+$('newDesign').onclick=()=>designRow();
+$('edit').addEventListener('close',()=>{for(const row of $('designs').children)if(row.tmp)URL.revokeObjectURL(row.tmp);$('designs').replaceChildren()});
 function edit(p){
  if(busy||loading)return;
  editing=p;form.reset();
+ $('group196').value=p?.bulk_group||'';$('groups196').replaceChildren(...[...new Set(products.map(x=>x.bulk_group).filter(Boolean))].map(g=>new Option(g,g)));
+ $('designs').replaceChildren();(p?.designs||[]).forEach(designRow);
  $('bulkEnabled').checked=!!p?.bulk_enabled;$('tiers').replaceChildren();(p?.bulk_prices||[]).forEach(addTier);$('editError').textContent='';$('editTitle').textContent=p?'Editar producto':'Nuevo producto';
  fields.namedItem('category').innerHTML=options(cats,p?.category||$('filter').value);
  for(const k of ['name','description','price','sort_order','stock'])fields.namedItem(k).value=p?.[k]??(k==='sort_order'?1000:'');
@@ -353,6 +371,9 @@ form.onsubmit=e=>{
  const p=editing,f=chosen,d=Object.fromEntries(new FormData(form));
  const product={name:d.name.trim(),price:Number(d.price),category:d.category,sort_order:Number(d.sort_order),description:d.description.trim(),active:!!d.active,editable:!!d.editable,image_key:removed||!p?logoKey:p.image_key||null,image_url:removed?null:p?.image_url||null};
  $('editError').textContent='';
+ product.bulk_group=$('group196').value.trim().toUpperCase();
+ const variants=Array.from($('designs').children,row=>{const [n,f]=row.querySelectorAll('input');return {name:n.value.trim(),url:row.saved,file:f.files[0]}});
+ if(variants.some(v=>!v.name||(!v.file&&!v.url)||v.file&&(!['image/png','image/jpeg','image/webp'].includes(v.file.type)||!v.file.size||v.file.size>5242880))||new Set(variants.map(v=>v.name.toUpperCase())).size!==variants.length){$('editError').textContent='Cada diseño necesita un nombre diferente y una foto JPG, PNG o WebP de hasta 5 MB.';return}
  try{Object.assign(product,bulkFields(product.price,$('bulkEnabled').checked,Array.from($('tiers').children,r=>{const [q,v]=r.querySelectorAll('input');return {min:q.value,price:v.value}})))}
  catch(err){$('editError').textContent=err.message;return}
  if(!product.name||!cats.includes(product.category)){$('editError').textContent='Revisa el nombre y la categoría.';return}
@@ -369,6 +390,18 @@ form.onsubmit=e=>{
  if(g!==generation)return;
  product.image_url=base+'/storage/v1/object/public'+path;product.image_key=null;
  }
+ product.designs=[];
+ for(let {name,url,file} of variants){
+  if(file){
+   const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[file.type];
+   const path='/ohana-product-images/products/'+crypto.randomUUID()+'.'+ext;
+   if(g!==generation)return;
+   await api('/storage/v1/object'+path,'POST',file);
+   url=base+'/storage/v1/object/public'+path;
+  }
+  product.designs.push({name,url});
+ }
+ if(g!==generation)return;
  const stock=d.stock===''?null:Number(d.stock);
  const changed=stock!==(p?.stock??null);
  if(changed)product.stock=stock;

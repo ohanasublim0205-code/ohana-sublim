@@ -74,14 +74,27 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 <div id="pickupInfo" aria-live="polite" style="background:#1b1f38;border-radius:12px;padding:12px 16px;margin:10px 0 16px">
 <div id="pickupAddress"></div>
 <strong id="pickupHours" style="display:block;color:var(--cyan);margin-top:8px"></strong>
-<div id="pickupFee" style="font-size:14px;margin-top:6px">En otro día u horario se cobran $30.00 MXN por pedido. Acuerda la entrega por WhatsApp antes de pagar.</div>
+<div id="pickupFee" style="font-size:14px;margin-top:6px">En otro día u horario se cobran $30.00 MXN por pedido. Elige fecha y hora y solicita confirmación por WhatsApp al registrar tu pedido.</div>
 <a id="pickupMap" target="_blank" rel="noopener noreferrer" style="color:var(--cyan);font-weight:bold;display:inline-block;padding:8px 0">Ver en Google Maps ↗</a></div>
 <label style="display:flex;gap:10px;align-items:center;cursor:pointer;margin-bottom:12px"><input type="checkbox" autocomplete="off" id="extra201" style="width:20px;height:20px;accent-color:var(--pink)">Entrega fuera de horario (+$30.00 MXN)</label>
+<div id="requested203" hidden style="margin-bottom:14px"><strong id="selected203"></strong> <button type="button" class="filter" id="edit203">Cambiar fecha y hora</button></div>
 <div id="break201" hidden></div><div class="row"><b>Total estimado</b><strong id="total"></strong></div>
 <p>Los trabajos especiales se cotizan por separado.</p>
 <button class="btn" id="buy">Continuar al pago →</button>
 <a class="btn secondary" style="margin-top:10px" id="send" target="_blank" rel="noopener">Cotizar por WhatsApp ↗</a></div>
 <button class="btn secondary closeCart" style="margin-top:10px">Seguir comprando</button></dialog>
+<dialog id="schedule203" aria-labelledby="when203">
+<form id="scheduleForm203">
+<h2 id="when203">Entrega fuera de horario</h2>
+<p id="place203"></p>
+<p>Elige cuándo quieres recoger tu pedido. Hora de Morelos · +$30.00 MXN por pedido.</p>
+<label>Fecha de entrega<input type="date" id="day203" required></label>
+<label>Hora de entrega<input type="time" id="time203" required></label>
+<p id="warning203" role="alert" style="color:#ffb9de"></p>
+<p>El horario queda sujeto a confirmación. Al registrar tu pedido podrás enviar la solicitud por WhatsApp con tu folio.</p>
+<button class="btn" type="submit">Guardar fecha y hora</button>
+<button class="btn secondary" type="button" id="cancel203">Cancelar</button>
+</form></dialog>
 <dialog id="pay" aria-labelledby="payTitle"><form id="payForm">
 <div class="row"><h2 id="payTitle">Finalizar pedido</h2><button type="button" class="close" aria-label="Cerrar">×</button></div>
 <p id="summaryPay"></p><p id="payHours" style="border-left:3px solid var(--cyan);padding-left:12px"></p><label>Cupón opcional<input id="coupon" maxlength="24" autocomplete="off"></label><button type="button" class="filter" id="applyCoupon">Aplicar cupón</button><p aria-live="polite" id="discount"></p>
@@ -104,6 +117,7 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 
 <dialog id="receipt" aria-labelledby="receiptTitle"><div class="row"><h2 id="receiptTitle">Tu pedido</h2><button class="close" aria-label="Cerrar">×</button></div>
 <strong id="folio"></strong><p><a id="trackLink" style="color:var(--cyan)" hidden>Seguimiento privado · guarda este enlace ↗</a></p><p id="resultPay" role="status"></p>
+<p id="receipt203" hidden style="border-left:3px solid var(--cyan);padding-left:12px"></p>
 <div id="wire" hidden></div>
 <a class="btn" target="_blank" rel="noopener noreferrer" id="mpLink" hidden>Ir a Mercado Pago ↗</a>
 <button id="verifyPay" class="btn secondary" hidden>Consultar estado del pago</button>
@@ -213,7 +227,40 @@ $('config').onsubmit=e=>{
  $('detail').close();renderCart();$('cart').showModal();
 };
 function extraFee(){return $('extra201').checked?30:0}
-function pickupMethod(){return (extraFee()?'Fuera de horario · ':'')+$('delivery').value}
+let slot203='';
+function now203(){
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(v=>[v.type,v.value]));
+ return parts.year+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute;
+}
+function label203(){
+ if(!slot203||!extraFee())return '';
+ const [date,time]=slot203.split('T');
+ return date.split('-').reverse().join('/')+' a las '+time+' h (Morelos)';
+}
+function pickupMethod(){return extraFee()?'Fuera de horario · '+$('delivery').value+' · '+label203():$('delivery').value}
+function open203(){
+ $('place203').textContent=$('delivery').value;
+ $('day203').min=now203().slice(0,10);
+ $('day203').value=slot203.slice(0,10);$('time203').value=slot203.slice(11);
+ $('warning203').textContent='';
+ $('schedule203').showModal();
+}
+function cancel203(){
+ $('schedule203').close();$('extra201').checked=!!slot203;renderCart();
+}
+$('cancel203').onclick=cancel203;
+$('schedule203').oncancel=e=>{e.preventDefault();cancel203()};
+$('edit203').onclick=open203;
+$('scheduleForm203').onsubmit=e=>{
+ e.preventDefault();
+ const day=$('day203').value,time=$('time203').value,slot=day+'T'+time;
+ if(!day||!time||slot<=now203()){$('warning203').textContent='Elige una fecha y hora futuras.';return}
+ const dow=new Date(day+'T12:00:00Z').getUTCDay();
+ const normal=[time>='10:00'&&time<='19:00',dow===3&&time>='15:00'&&time<='16:30',[0,4].includes(dow)&&time>='11:00'&&time<='12:30'];
+ if(normal[$('delivery').selectedIndex]){
+ $('warning203').textContent='Esta hora está dentro del horario regular. Elige otra hora o desmarca la entrega fuera de horario para recoger sin cargo.';return}
+ slot203=slot;$('schedule203').close();renderCart();
+};
 function renderCart(){
  save();
  $('items').textContent=cart.length?'':'Tu carrito está vacío.';
@@ -232,25 +279,26 @@ function renderCart(){
  del.onclick=()=>{cart.splice(j,1);renderCart()};
  $('items').append(row);
  });
- if(!cart.length)$('extra201').checked=false;
+ if(!cart.length){$('extra201').checked=false;slot203=''}
+ $('requested203').hidden=!label203();$('selected203').textContent=label203();
  $('break201').hidden=!extraFee();
  $('break201').textContent='Productos '+money(sum/100)+' · Entrega $30.00 MXN';
  $('total').textContent=money((sum+extraFee()*100)/100);
  const delivery=$('delivery');
  if(!delivery.selectedOptions[0]?.dataset.map)delivery.selectedIndex=0;
  const {map,hours}=delivery.selectedOptions[0].dataset;
- const fee=extraFee()?'Entrega fuera de horario · +$30.00 MXN por pedido. Coordina el día y la hora por WhatsApp.':'Entrega en horario regular sin cargo.';
+ const fee=extraFee()?'Entrega fuera de horario · +$30.00 MXN por pedido. Solicitud: '+label203()+'. Pendiente de confirmación.':'Entrega en horario regular sin cargo.';
  $('pickupHours').textContent=hours;
  $('payHours').textContent='Horario regular · '+hours+' '+fee;
  $('pickupInfo').hidden=!map;
  $('pickupAddress').textContent=map?delivery.value.split(' · ')[1]:'';
  if(map)$('pickupMap').href=map;else $('pickupMap').removeAttribute('href');
- msg.push('Entrega: '+delivery.value,...(map?[hours,fee,map]:[]),'Total estimado: '+money((sum+extraFee()*100)/100),'¿Me confirman el precio final y el tiempo de entrega?');
+ msg.push('Entrega: '+pickupMethod(),...(map?[hours,fee,map]:[]),'Total estimado: '+money((sum+extraFee()*100)/100),'¿Me confirman el precio final y el tiempo de entrega?');
  $('send').href='https://wa.me/5217776149962?text='+encodeURIComponent(msg.join('\n'));
 }
 $('basket').onclick=()=>{renderCart();$('cart').showModal()};
-$('delivery').onchange=()=>{$('extra201').checked=false;renderCart()};
-$('extra201').onchange=renderCart;
+$('delivery').onchange=()=>{slot203='';$('extra201').checked=false;renderCart()};
+$('extra201').onchange=()=>{slot203='';if(extraFee())open203();else renderCart()};
 document.querySelectorAll('.close,.closeCart').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 let first=true;
 $('basket').disabled=true;
@@ -386,4 +434,4 @@ async function highlights190(){
 }
 if(accountReturn){message190(accountReturn);$('clubBtn').click()}
 highlights190();setInterval(highlights190,120000);
-</script><script src="pedidos201.js"></script></body></html>
+</script><script src="pedidos203.js"></script></body></html>

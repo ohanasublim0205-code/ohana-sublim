@@ -5,7 +5,7 @@
 <script src="cotizar208.js"></script><script>
 const root=document.getElementById('view'),err=document.getElementById('error'),{rpc,post,mail,wa,msg,money}=OH208;
 const shop='527776149962',admin=location.hash==='#admin',mine=location.hash==='#mis';
-const token=admin?sessionStorage.getItem('adminQuote208'):mine?JSON.parse(sessionStorage.getItem('quoteUser208')||'null')?.token:null;
+const token=admin?(parent===window?null:parent.quoteSession208?.()):mine?JSON.parse(sessionStorage.getItem('quoteUser208')||'null')?.token:null;
 function add(tag,str='',parent=root){let e=document.createElement(tag);e.textContent=str;parent.append(e);return e}
 function reset(title){root.replaceChildren();err.textContent='';add('h1',title)}
 function link(label,url,cta=false){const a=add('a',label);a.href=url;a.className=cta?'btn cta':'btn';return a}
@@ -25,7 +25,7 @@ function recovery(){
 }
 async function list(){
  reset(admin?'Cotizaciones':'Mis cotizaciones');
- if(admin)link('← Administración','admin.html');
+ if(admin&&parent!==window)document.querySelector('header a').hidden=true;
  if(!token)throw Error('Inicia sesión desde '+(admin?'Administración.':'Mi cuenta en la tienda.'));
  const rows=await rpc('list',{},token);button('Actualizar',list);
  const search=field('Buscar por folio, nombre o artículo','search'),box=add('div');
@@ -45,7 +45,7 @@ async function detail(secret,notice=''){
  if(q.method==='Transferencia')link('Pedir datos de transferencia ↗',wa(shop,'Solicito los datos para transferir por mi pedido '+q.order+' por '+money(q.unit*i.qty)),true);
  else if(q.preference)link('Continuar en Mercado Pago ↗','https://www.mercadopago.com.mx/checkout/v1/redirect?pref_id='+encodeURIComponent(q.preference),true);
  else link('Consultar pago sin repetir el pedido',wa(shop,'Quiero revisar el pago del pedido '+q.order))}
- link('Seguimiento del pedido','tienda.html#pedido='+q.tracking)}
+ if(!admin)link('Seguimiento del pedido','tienda.html#pedido='+q.tracking)}
  const payload={secret,version:q.version};
  if(admin){
  add('article',i.name+' · '+i.via+'\n'+i.phone+'\n'+(i.email||''));
@@ -59,6 +59,7 @@ async function detail(secret,notice=''){
  await detail(secret,status+(i.via!=='Correo'?'Abre WhatsApp y pulsa Enviar.':''))},true)}
  if(q.status==='Enviada')link('Abrir WhatsApp con cotización ↗',wa(i.phone,msg(q,secret)),i.via!=='Correo');
  else link('Contactar por WhatsApp ↗',wa(i.phone,'Hola, te escribo de OHANA SUBLIM por tu solicitud '+q.f));
+ for(const a of root.querySelectorAll('a[href^="https://wa.me"]')){a.target='_blank';a.rel='noopener noreferrer'}
  button('Copiar enlace privado',()=>navigator.clipboard.writeText(OH208.link(secret)).then(()=>err.textContent='Enlace copiado.'))
  }else if(q.status==='Enviada'){
  const delivery=add('select','',add('label','Punto de entrega'));delivery.innerHTML="<option value=\"Recoger en Acatlipa · Miguel Hidalgo 21, Acatlipa Centro, 62586 Temixco, Mor.\" data-map=\"https://maps.app.goo.gl/mFedWqUU5KRUkwkL9\" data-hours=\"Todos los días de 10:00 a. m. a 7:00 p. m.\">1. Recoger en Acatlipa · Temixco</option>\n<option value=\"Recoger en Cuernavaca · José Ma. Morelos y Pavón, Cuernavaca Centro, Centro, 62000 Cuernavaca, Mor.\" data-map=\"https://maps.app.goo.gl/77TAZ5oF7M2nfHF28\" data-hours=\"Miércoles de 3:00 p. m. a 4:30 p. m.\">2. Recoger en Cuernavaca Centro</option>\n<option value=\"Recoger en Xochitepec · Crisantemos Mz. 68 Lt. 1, Morelos, 62790 Xochitepec, Mor.\" data-map=\"https://maps.app.goo.gl/hFQfoiG9jvwAby2VA\" data-hours=\"Jueves y domingos de 11:00 a. m. a 12:30 p. m.\">3. Recoger en Xochitepec</option>";
@@ -85,3 +86,4 @@ async function start(){
 }
 start().catch(e=>{err.textContent=e.message;link('Recuperar enlace','cotizacion.html');if(admin)link('Iniciar sesión','admin.html')});
 </script></html>
+

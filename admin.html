@@ -13,7 +13,7 @@ article,dialog,#login{border:1px solid #363953;border-radius:18px;background:#12
 <label>Correo electrónico<input id="mail" type="email" autocomplete="username" required></label>
 <label>Contraseña<input id="pass" type="password" autocomplete="current-password" required></label>
 <div role="alert" id="error"></div><button class="primary" id="enter">Iniciar sesión →</button><small>La sesión se cierra al recargar o salir del panel.</small></form>
-<section hidden id="panel"><nav><button data-tab="orders" class="on">Pedidos</button><button data-tab="products">Productos</button><button data-tab="report">Ventas</button></nav>
+<section hidden id="panel"><nav><button id="quotes208">Cotizaciones</button><button data-tab="orders" class="on">Pedidos</button><button data-tab="products">Productos</button><button data-tab="report">Ventas</button></nav>
 <div class="row between"><h2 id="heading">Pedidos</h2><button id="refresh">Actualizar</button></div>
 <div class="row"><button id="notify">Activar avisos en este navegador</button><strong id="newOrders" role="status"></strong></div><small>Revisión cada 30 segundos con el panel abierto. Pulsa Actualizar para ver los cambios.</small><p role="status" id="lowStock" style="color:#ffbc68"></p><div id="notice" role="status"></div><small id="syncAt"></small>
 <div class="row" id="tools"><input class="grow" id="find" type="search" aria-label="Buscar"><select id="filter" aria-label="Filtrar"></select><button id="add" hidden class="primary">+ Nuevo producto</button></div>
@@ -42,6 +42,7 @@ const stages=['Recibido','En preparación','Personalizando','Enviado','Entregado
 const options=(a,v)=>a.map(x=>'<option '+(x===v?'selected':'')+'>'+html(x)+'</option>').join('');
 const zone='America/Mexico_City',day=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:zone}).format(new Date(d));
 const test=o=>/^PRUEBA\b/i.test(o.customer_name.trim());
+document.getElementById('quotes208').onclick=()=>{sessionStorage.setItem('adminQuote208',token);location.href='cotizacion.html#admin'};
 let token='',orders=[],products=[],tab='orders',timer,expiry,generation=0,loading=false,busy=false,editing,preview;
 async function api(path,method='GET',data,auth=token){
  if(!auth&&!path.startsWith('/auth/v1/token')&&path!=='/functions/v1/mercadopago-check-payment')throw Error('Inicia sesión.');
@@ -75,7 +76,7 @@ let known=null;
  let recentProduct=null;
 function logout(msg=''){
  costs=[];summary=null;$('lowStock').textContent='';known=null;$('ticket').textContent=$('codes').textContent=$('newOrders').textContent='';$('addCode').reset();
- recentProduct=null;const old=token;token='';generation++;clearInterval(timer);clearTimeout(expiry);
+ recentProduct=null;const old=token;token='';sessionStorage.removeItem('adminQuote208');generation++;clearInterval(timer);clearTimeout(expiry);
  if(old)api('/auth/v1/logout?scope=local','POST',{},old).catch(()=>{});
  orders=[];products=[];editing=null;loading=busy=false;
  $('list').replaceChildren();$('edit').close();$('productForm').reset();$('login').reset();

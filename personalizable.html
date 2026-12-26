@@ -32,7 +32,7 @@ button,.cta{appearance:none;border:1px solid #4d5276;font:inherit;font-weight:75
 </main>
 <script>
 const groups=[
- ['¿Qué artículo deseas personalizar?','Artículo',['Playeras y sudaderas','Tazas y vasos','Termos y botellas','Llaveros y accesorios','Cojines y decoración','Otros artículos']],
+ ['¿Qué artículo deseas personalizar?','Artículo',['Playera','Sudadera','Taza','Vaso','Termo','Botella','Llavero','Accesorio','Cojín','Artículo de decoración','Otro artículo']],
  ['¿Para qué ocasión es tu diseño?','Ocasión',['Cumpleaños','Aniversario','Día de las Madres o Padres','San Valentín','Navidad','Graduación','Regalo especial','Uso personal','Evento o celebración','Simplemente porque quiero algo personalizado']],
  ['¿Qué te gustaría que llevara tu diseño?','Elementos',['Un nombre','Una fotografía','Una frase o mensaje','Una fecha especial','Un personaje de caricatura o anime','Un equipo deportivo','Un dibujo o ilustración','Una combinación de varios elementos','Quiero que me propongas algo']],
  ['¿Qué estilo te gustaría?','Estilo',['Minimalista y elegante','Moderno','Divertido y colorido','Romántico','Anime o caricatura','Realista','Vintage','Profesional','Tierno o kawaii','Algo completamente original']],
@@ -109,7 +109,7 @@ function field(key,label,example,required=false){
 }
 function extra(){
  document.querySelectorAll('.field').forEach(x=>x.remove());
- if(pos===0&&answers[0].includes(groups[0][2][5]))field('other','¿Qué otro artículo tienes en mente?','Ej. una libreta',true);
+ if(pos===0&&answers[0].includes('Otro artículo'))field('other','¿Qué otro artículo tienes en mente?','Ej. una libreta',true);
  if(pos===4&&answers[4].includes(groups[4][2][5]))field('colors','Escribe tus colores','Ej. azul marino y coral',true);
  if(pos===6)photoBox($('body'),true);
  if(pos===6)field('notes','Describe tu referencia o pega un enlace','Indica qué te gusta del ejemplo');
@@ -124,7 +124,7 @@ function extra(){
 }
 function values(){
  const lines=answers.map(list=>list.join(', '));
- if(answers[0].includes(groups[0][2][5]))lines[0]+=' · '+data.other;
+ if(answers[0].includes('Otro artículo'))lines[0]+=' · '+data.other;
  if(answers[4].includes(groups[4][2][5]))lines[4]+=' · '+data.colors;
  
  if(data.notes)lines[6]+='\n'+data.notes;

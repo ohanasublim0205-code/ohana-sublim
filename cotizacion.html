@@ -1,0 +1,87 @@
+<!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>Cotizaciones · OHANA SUBLIM</title>
+<style>
+*{box-sizing:border-box}body{background:#080918;color:#eeeefb;font:16px/1.55 system-ui;margin:0;color-scheme:dark}main{width:min(720px,92%);margin:28px auto 80px}header{border-bottom:1px solid #35354e;padding-bottom:18px;display:flex;justify-content:space-between;align-items:center}strong,small{color:#51e1ff;letter-spacing:.06em}h1{font-size:clamp(26px,5vw,38px);line-height:1.15}p,article{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#51e1ff}button,.btn,article,input,select,textarea{display:block;width:100%;border:1px solid #454563;padding:14px;border-radius:15px;background:#16172f;color:#fff;font:inherit;margin:10px 0;text-align:left}button,.btn{text-decoration:none;cursor:pointer;font-weight:700}button:hover,.btn:hover{border-color:#49ddff}.cta{background:#fc2ab3;color:#080918;border:none;text-align:center}button:disabled{opacity:.5}label{display:block;margin-top:18px;color:#ced0ec}img{width:48%;max-height:320px;object-fit:contain;vertical-align:middle;margin:1%;cursor:zoom-in}img.big{width:100%;max-height:none;cursor:zoom-out}#error{color:#ffc1d7;position:sticky;bottom:0;background:#080918}article{background:#101126}small{font-weight:700}</style>
+<main><header><strong>OHANA SUBLIM</strong><a href="tienda.html">← Tienda</a></header><section id="view"></section><p id="error" role="alert"></p></main>
+<script src="cotizar208.js"></script><script>
+const root=document.getElementById('view'),err=document.getElementById('error'),{rpc,post,mail,wa,msg,money}=OH208;
+const shop='527776149962',admin=location.hash==='#admin',mine=location.hash==='#mis';
+const token=admin?sessionStorage.getItem('adminQuote208'):mine?JSON.parse(sessionStorage.getItem('quoteUser208')||'null')?.token:null;
+function add(tag,str='',parent=root){let e=document.createElement(tag);e.textContent=str;parent.append(e);return e}
+function reset(title){root.replaceChildren();err.textContent='';add('h1',title)}
+function link(label,url,cta=false){const a=add('a',label);a.href=url;a.className=cta?'btn cta':'btn';return a}
+let busy=false;
+function button(label,fn,cta=false){let b=add('button',label);if(cta)b.className='cta';b.onclick=async()=>{if(busy)return;busy=true;err.textContent='';b.disabled=true;b.textContent='Un momento…';try{await fn()}catch(e){err.textContent=e.message||'Intenta nuevamente.'}finally{busy=false;b.disabled=false;b.textContent=label}};return b}
+function field(label,type='text',val=''){let x=add(type==='textarea'?'textarea':'input','',add('label',label));if(type!=='textarea')x.type=type;x.value=val;return x}
+function recovery(){
+ reset('Consultar mi cotización');add('p','Recibe un enlace de un solo uso en el correo que indicaste. Caduca en 10 minutos.');
+ let f=field('Folio de cotización'),email=field('Correo electrónico','email');
+ button('Recibir enlace por correo',async()=>{
+ const folio=f.value.trim().toUpperCase();if(!/^COT-[A-F0-9]{16}$/.test(folio)||!email.value||!email.validity.valid)throw Error('Revisa tu folio y correo.');
+ const d=await rpc('recover',{f:folio,email:email.value.trim()});
+ if(d.signature)await mail(d);
+ err.textContent='Si los datos coinciden, revisa tu correo y spam. Espera 10 minutos antes de repetir.'},true);
+ add('p','¿Solo dejaste WhatsApp? Solicita el reenvío desde el número original. Comprobaremos que coincida con tu solicitud.');
+ link('Pedir enlace por WhatsApp ↗',wa(shop,'Hola, necesito recuperar mi cotización. Mi folio es '));link('Crear otra solicitud','personalizable.html')
+}
+async function list(){
+ reset(admin?'Cotizaciones':'Mis cotizaciones');
+ if(admin)link('← Administración','admin.html');
+ if(!token)throw Error('Inicia sesión desde '+(admin?'Administración.':'Mi cuenta en la tienda.'));
+ const rows=await rpc('list',{},token);button('Actualizar',list);
+ const search=field('Buscar por folio, nombre o artículo','search'),box=add('div');
+ function paint(){box.replaceChildren();for(const r of rows){const label=r.status+' · '+r.article+'\n'+r.name+' · '+r.f;if(!label.toLowerCase().includes(search.value.toLowerCase()))continue;const b=button(label,()=>detail(r.secret));b.style.whiteSpace='pre-line';box.append(b)}
+ if(!box.childElementCount)add('p','Sin cotizaciones para mostrar.',box)}
+ search.oninput=paint;paint()
+}
+async function detail(secret,notice=''){
+ const q=await rpc('get',{secret},token),i=q.info;
+ reset(i.article+' × '+i.qty);if(admin||mine)button('← Todas las cotizaciones',list);
+ add('small',q.f+' · '+q.status);if(notice)add('article',notice);
+ if(q.unit){add('h2',money(q.unit*i.qty));add('p',money(q.unit)+' por pieza · '+i.qty+' piezas\nElaboración: '+q.days+'\nVigencia hasta '+new Date(q.expiry).toLocaleString('es-MX')+'\n'+(q.notes||''))}
+ if(q.revision)add('article','Cambios solicitados: '+q.revision);
+ if(q.order&&q.method){
+ add('article','Pedido '+q.order+' · '+q.method);
+ if(!admin&&q.status!=='Pagada'){
+ if(q.method==='Transferencia')link('Pedir datos de transferencia ↗',wa(shop,'Solicito los datos para transferir por mi pedido '+q.order+' por '+money(q.unit*i.qty)),true);
+ else if(q.preference)link('Continuar en Mercado Pago ↗','https://www.mercadopago.com.mx/checkout/v1/redirect?pref_id='+encodeURIComponent(q.preference),true);
+ else link('Consultar pago sin repetir el pedido',wa(shop,'Quiero revisar el pago del pedido '+q.order))}
+ link('Seguimiento del pedido','tienda.html#pedido='+q.tracking)}
+ const payload={secret,version:q.version};
+ if(admin){
+ add('article',i.name+' · '+i.via+'\n'+i.phone+'\n'+(i.email||''));
+ if(['Nueva','Cambios','Enviada','Vencida'].includes(q.status)){
+ let unit=field('Precio por pieza en MXN','number',q.unit||''),total=add('strong'),days=field('Tiempo de elaboración','text',q.days||''),notes=field('Observaciones','textarea',q.notes||'');
+ unit.step='0.01';unit.min='0.01';unit.oninput=()=>total.textContent='Total · '+money(unit.value*i.qty);unit.oninput();
+ button('Confirmar cotización · 7 días',async()=>{
+ if(!unit.validity.valid||!(unit.value>0)||!days.value.trim())throw Error('Revisa el precio y el tiempo de elaboración.');
+ const d=await rpc('offer',{...payload,unit:unit.value,days:days.value.trim(),notes:notes.value},token);
+ let status='Cotización disponible. ';if(d.mail)try{await mail(d);status+='Google aceptó el correo. '}catch{status+='No se confirmó el correo. Revisa antes de reenviar. '}
+ await detail(secret,status+(i.via!=='Correo'?'Abre WhatsApp y pulsa Enviar.':''))},true)}
+ if(q.status==='Enviada')link('Abrir WhatsApp con cotización ↗',wa(i.phone,msg(q,secret)),i.via!=='Correo');
+ else link('Contactar por WhatsApp ↗',wa(i.phone,'Hola, te escribo de OHANA SUBLIM por tu solicitud '+q.f));
+ button('Copiar enlace privado',()=>navigator.clipboard.writeText(OH208.link(secret)).then(()=>err.textContent='Enlace copiado.'))
+ }else if(q.status==='Enviada'){
+ const delivery=add('select','',add('label','Punto de entrega'));delivery.innerHTML="<option value=\"Recoger en Acatlipa · Miguel Hidalgo 21, Acatlipa Centro, 62586 Temixco, Mor.\" data-map=\"https://maps.app.goo.gl/mFedWqUU5KRUkwkL9\" data-hours=\"Todos los días de 10:00 a. m. a 7:00 p. m.\">1. Recoger en Acatlipa · Temixco</option>\n<option value=\"Recoger en Cuernavaca · José Ma. Morelos y Pavón, Cuernavaca Centro, Centro, 62000 Cuernavaca, Mor.\" data-map=\"https://maps.app.goo.gl/77TAZ5oF7M2nfHF28\" data-hours=\"Miércoles de 3:00 p. m. a 4:30 p. m.\">2. Recoger en Cuernavaca Centro</option>\n<option value=\"Recoger en Xochitepec · Crisantemos Mz. 68 Lt. 1, Morelos, 62790 Xochitepec, Mor.\" data-map=\"https://maps.app.goo.gl/hFQfoiG9jvwAby2VA\" data-hours=\"Jueves y domingos de 11:00 a. m. a 12:30 p. m.\">3. Recoger en Xochitepec</option>";
+ const hours=add('p');delivery.onchange=()=>hours.textContent=delivery.selectedOptions[0].dataset.hours+' · '+delivery.value;delivery.onchange();
+ const method=add('select','',add('label','Forma de pago'));method.innerHTML='<option>Mercado Pago</option><option>Transferencia</option>';
+ button('Aceptar y crear pedido · '+money(q.unit*i.qty),async()=>{
+ const o={id:q.order,createdAt:new Date().toISOString(),customer:{name:i.name,phone:i.phone,email:i.email},items:[{id:0,name:'Personalizable · '+i.article+' · '+q.f,price:q.unit,qty:i.qty,tracking:q.tracking,quote:q.f,version:q.version}],total:Math.round(q.unit*100)*i.qty/100,deliveryMethod:delivery.value,paymentMethod:method.value,status:'Recibido',paymentStatus:'Pendiente'};
+ try{if(method.value==='Mercado Pago'){
+ const r=await post('/functions/v1/mercadopago-create-preference',{order:o});const u=new URL(r.init_point);if(u.protocol==='https:'&&['www.mercadopago.com.mx','www.mercadopago.com','mercadopago.com.mx'].includes(u.hostname)){location.assign(u.href);return}
+ }else await post('/rest/v1/orders',{folio:o.id,created_at:o.createdAt,customer_name:i.name,phone:i.phone,email:i.email||null,delivery_method:o.deliveryMethod,total:o.total,payment_method:o.paymentMethod,payment_status:'Pendiente',order_status:'Recibido',items:o.items});
+ await detail(secret)}catch{await detail(secret,'Revisa el estado del pedido antes de reintentar. Si no aparece, contacta a OHANA SUBLIM.')}},true);
+ let revision=field('¿Qué cambiarías del diseño?','textarea');
+ button('Solicitar modificaciones',async()=>{if(!revision.value.trim())throw Error('Escribe tus cambios.');await rpc('Cambios',{...payload,revision:revision.value.trim()});await detail(secret)});
+ button('Rechazar cotización',async()=>{if(confirm('¿Rechazar esta cotización?')){await rpc('Rechazada',payload);await detail(secret)}})
+ }
+ if(!admin)link('Consultar con OHANA SUBLIM ↗',wa(shop,'Tengo una consulta sobre '+q.f));
+ add('h2','Tu solicitud');for(const pic of q.images){let img=add('img');img.src='data:'+pic.type+';base64,'+pic.base64;img.alt='Referencia del diseño';img.onclick=()=>img.classList.toggle('big')}
+ add('article',i.text);button('Actualizar estado',()=>detail(secret));scrollTo(0,0)
+}
+async function start(){
+ let s=location.hash.slice(1);if(admin||mine)return list();
+ if(s.startsWith('rec=')){const [f,nonce,proof]=s.slice(4).split('.');s=(await rpc('proof',{f,nonce,proof})).secret;history.replaceState(null,'','#'+s)}
+ if(s)return detail(s);recovery()
+}
+start().catch(e=>{err.textContent=e.message;link('Recuperar enlace','cotizacion.html');if(admin)link('Iniciar sesión','admin.html')});
+</script></html>

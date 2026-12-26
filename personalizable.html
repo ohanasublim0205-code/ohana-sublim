@@ -23,7 +23,7 @@ button,.cta{appearance:none;border:1px solid #4d5276;font:inherit;font-weight:75
 .summary{display:block;text-align:left;width:100%;margin:8px 0;font-weight:400;overflow-wrap:anywhere;white-space:pre-wrap}
 .summary b{display:block;color:#4ce2ff;margin-bottom:4px}.summary span{float:right;color:#ff89d9;font-size:14px}
 @media(max-width:550px){.grid{grid-template-columns:1fr}header{font-size:14px}button,.cta{padding:11px 13px}.choice{min-height:48px;padding:10px}main{padding-top:20px}}
-</style></head>
+.photo{border:1px dashed #667097;padding:10px;border-radius:14px;text-align:center}.photo img{display:block;object-fit:contain;width:100%;height:145px;margin-bottom:8px}.photo button{font-size:14px;margin:3px;padding:10px;color:#52e2ff}button:disabled{opacity:.55}a{overflow-wrap:anywhere}#body p{overflow-wrap:anywhere}</style></head>
 <body><header><div><img src="assets/ohana-logo.png" alt="">OHANA SUBLIM</div><a href="tienda.html">← Tienda</a></header>
 <main><h1>Personalizable<span style="color:#ff29b7">.</span></h1>
 <p>Cuéntanos tu idea y te cotizamos por WhatsApp. El precio depende del diseño y la cantidad. Aquí no se realiza ningún cobro.</p>
@@ -43,6 +43,64 @@ const groups=[
 ];
 const $=id=>document.getElementById(id),answers=groups.map(()=>[]),data={qty:'1'};
 let pos=0;
+const endpoint='',destination='ohanasublim@gmail.com',photos=[null,null];
+const refId='COT-'+crypto.randomUUID().replaceAll('-','').slice(0,16).toUpperCase();
+const ticket=()=>String(data.folio||'').trim().toUpperCase();
+function photoBox(parent,editable){
+ const panel=el('div',parent);panel.className='grid';panel.style.margin='16px 0';
+ photos.forEach((photo,i)=>{
+ if(!editable&&!photo)return;
+ const box=el('div',panel);box.className='photo';
+ if(photo){const img=el('img',box);img.src=photo.src;img.alt='Referencia '+(i+1)}
+ if(!editable)return;
+ const input=el('input',box);input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true;
+ const btn=el('button',box,(photo?'Cambiar':'＋ Agregar')+' foto '+(i+1));btn.type='button';btn.onclick=()=>input.click();
+ if(photo){const remove=el('button',box,'Quitar');remove.type='button';remove.onclick=()=>{URL.revokeObjectURL(photo.src);photos[i]=null;render()}}
+ input.onchange=async()=>{
+ const f=input.files[0];if(!f)return;
+ $('err').textContent='';
+ if(!['image/jpeg','image/png','image/webp'].includes(f.type)||!f.size||f.size>5*1024*1024){$('err').textContent='Elige una imagen JPG, PNG o WebP de hasta 5 MB.';return}
+ const src=URL.createObjectURL(f),img=new Image();img.src=src;
+ $('custom').querySelectorAll('button').forEach(b=>b.disabled=true);
+ try{
+ await img.decode();
+ if(photo)URL.revokeObjectURL(photo.src);
+ photos[i]={src,file:f};
+ answers[6]=answers[6].filter(v=>v!==groups[6][2][3]);
+ if(!answers[6].length)answers[6]=[groups[6][2][0]];
+ render()
+ }catch{URL.revokeObjectURL(src);$('err').textContent='No se pudo abrir la imagen. Prueba otra foto.'}
+ finally{$('custom').querySelectorAll('button').forEach(b=>b.disabled=false)}
+ };
+ });
+}
+function encodeFile(photo){
+ return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve({type:photo.file.type,base64:r.result.split(',')[1]});r.onerror=reject;r.readAsDataURL(photo.file)})
+}
+function reviewMail(body,nav){
+ const selected=photos.filter(Boolean);
+ el('p',body,'Folio de cotización '+refId+(ticket()?' · Pedido indicado '+ticket():'')+' · '+selected.length+' de 2 fotos');
+ photoBox(body,false);
+ if(!selected.length)return;
+ const details=el('p',body,endpoint?'Al finalizar, enviaremos las fotos y tus respuestas a '+destination+'. Después puedes continuar por WhatsApp.':'Envío manual a '+destination+'. Abre el correo, adjunta las fotos de tu dispositivo y pulsa Enviar. El folio ya está incluido.');
+ if(!endpoint){
+ const mail=el('a',body,'Preparar correo ↗');mail.href='mailto:'+destination+'?subject='+encodeURIComponent('Personalizable '+(ticket()||refId))+'&body='+encodeURIComponent(message());return;
+ }
+ const btn=el('button',nav,'Finalizar y enviar fotos');btn.className='cta';btn.type='button';
+ btn.onclick=async()=>{
+ const controls=Array.from($('custom').querySelectorAll('button'));controls.forEach(x=>x.disabled=true);
+ btn.textContent='Enviando…';$('err').textContent='';
+ try{
+ const payload={id:refId,ticket:ticket(),text:message(),photos:await Promise.all(selected.map(encodeFile))};
+ const res=await fetch(endpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify(payload),signal:AbortSignal.timeout(90000)});
+ const result=await res.json();
+ if(!res.ok||!result.ok||result.id!==refId)throw Error();
+ details.textContent='Envío aceptado para '+destination+' · '+refId+'. Guarda el folio y continúa por WhatsApp.';btn.textContent='Fotos enviadas ✓';
+ controls.filter(x=>x.textContent==='Copiar solicitud').forEach(x=>x.disabled=false);
+ }catch{controls.forEach(x=>x.disabled=false);btn.textContent='Reintentar envío';$('err').textContent='No se pudo confirmar el envío. Conserva el folio '+refId+' y reintenta o consulta por WhatsApp.'}
+ };
+}
+
 function el(tag,parent,text){const x=document.createElement(tag);if(text)x.textContent=text;parent.append(x);return x}
 function field(key,label,example,required=false){
  const wrap=el('label',$('body'),label+(required?' *':' (opcional)'));wrap.className='field';
@@ -55,12 +113,14 @@ function extra(){
  document.querySelectorAll('.field').forEach(x=>x.remove());
  if(pos===0&&answers[0].includes(groups[0][2][5]))field('other','¿Qué otro artículo tienes en mente?','Ej. una libreta',true);
  if(pos===4&&answers[4].includes(groups[4][2][5]))field('colors','Escribe tus colores','Ej. azul marino y coral',true);
+ if(pos===6)photoBox($('body'),true);
  if(pos===6)field('notes','Describe tu referencia o pega un enlace','Indica qué te gusta del ejemplo');
  if(pos===7){
  el('small',$('body'),'* Campos obligatorios');
  field('exact','¿Qué nombre o texto debe aparecer exactamente?','Respeta acentos y mayúsculas');
  field('qty','¿Cuántas piezas necesitas?','1',true);
  field('color','¿Qué color tendrá el artículo?','Ej. blanco o por definir',true);
+ field('folio','Número de ticket o folio de la orden','Ej. WEB-… u OH-…');
  field('exclude','¿Hay algo que definitivamente no quieras en el diseño?','Ej. sin fondos oscuros');
  }
 }
@@ -68,11 +128,13 @@ function values(){
  const lines=answers.map(list=>list.join(', '));
  if(answers[0].includes(groups[0][2][5]))lines[0]+=' · '+data.other;
  if(answers[4].includes(groups[4][2][5]))lines[4]+=' · '+data.colors;
+ 
  if(data.notes)lines[6]+='\n'+data.notes;
  lines[7]='Texto exacto: '+(data.exact||'Sin texto')+'\nPiezas: '+data.qty+'\nColor del artículo: '+data.color+'\nEvitar: '+(data.exclude||'Sin indicaciones');
+ if(ticket())lines[7]+='\nTicket o pedido indicado: '+ticket();
  return lines;
 }
-function message(){return 'Hola, OHANA SUBLIM. Quiero cotizar un artículo Personalizable.\n\n'+values().map((v,i)=>groups[i][1]+': '+v).join('\n')}
+function message(){return 'Hola, OHANA SUBLIM. Quiero cotizar un artículo Personalizable.\nFolio de cotización: '+refId+'\n\n'+values().map((v,i)=>groups[i][1]+': '+v).join('\n')}
 function go(i){pos=i;render();$('title').focus({preventScroll:true});window.scrollTo(0,0)}
 function render(){
  const body=$('body'),nav=$('nav');body.replaceChildren();nav.replaceChildren();$('err').textContent='';
@@ -80,21 +142,23 @@ function render(){
  $('title').textContent=pos===8?'Revisa tu solicitud':groups[pos][0];
  if(pos){const back=el('button',nav,'← Atrás');back.type='button';back.onclick=()=>go(pos-1)}
  if(pos===8){
- el('p',body,'Toca cualquier respuesta para editarla. En WhatsApp podrás adjuntar tus fotos y pulsar Enviar.');
+ el('p',body,'Toca cualquier respuesta para editarla. Conserva tu folio para dar seguimiento.');
  values().forEach((v,i)=>{const b=el('button',body);b.type='button';b.className='summary';el('span',b,'Editar');el('b',b,groups[i][1]);b.append(document.createTextNode(v));b.onclick=()=>go(i)});
+ reviewMail(body,nav);
  const send=el('a',nav,'Cotizar por WhatsApp ↗');send.className='cta';send.target='_blank';send.rel='noopener noreferrer';send.href='https://wa.me/5217776149962?text='+encodeURIComponent(message());
  const copy=el('button',body,'Copiar solicitud');copy.type='button';copy.onclick=async()=>{try{await navigator.clipboard.writeText(message());copy.textContent='Copiada ✓'}catch{const t=el('textarea',body);t.value=message();t.select()}};
  return;
  }
  const multi=[2,5,6].includes(pos);
  if(multi)el('p',body,'Puedes seleccionar varias opciones.');
- if(pos===6)el('p',body,'Adjunta las fotos directamente en WhatsApp al final. Aquí puedes describirlas.');
+ if(pos===6)el('p',body,'Agrega hasta 2 fotos opcionales para OHANA SUBLIM. JPG, PNG o WebP de hasta 5 MB cada una. Comparte solo imágenes que tengas permiso de enviar.');
  const grid=el('div',body);grid.className='grid';
  const choices=groups[pos][2];
  choices.forEach((v,i)=>{
  const l=el('label',grid);l.className='choice';const x=el('input',l);x.type=multi?'checkbox':'radio';x.name='option'+pos;x.checked=answers[pos].includes(v);el('span',l,v);
  x.onchange=()=>{
  const boxes=Array.from(grid.querySelectorAll('input'));
+ if(pos===6&&i===3&&x.checked&&photos.some(Boolean)){x.checked=false;$('err').textContent='Quita las fotos antes de elegir Sin referencias.';return}
  if(multi&&pos!==2&&x.checked){if(i===choices.length-1)boxes.slice(0,-1).forEach(b=>b.checked=false);else boxes.at(-1).checked=false}
  answers[pos]=choices.filter((_,j)=>boxes[j].checked);$('err').textContent='';
  if(pos===0||pos===4)extra();
@@ -107,6 +171,7 @@ $('custom').onsubmit=e=>{
  e.preventDefault();if(pos===8)return;
  if(pos<7&&!answers[pos].length){$('err').textContent='Selecciona una opción para continuar.';return}
  for(const x of $('body').querySelectorAll('[required]'))if(!x.value.trim()){x.setCustomValidity('Completa este campo.');x.reportValidity();return}
+ if(pos===7&&ticket()&&!/^[A-Z0-9][A-Z0-9_-]{0,47}$/.test(ticket())){$('err').textContent='Revisa el folio. Usa letras, números, guion o guion bajo.';return}
  if(pos===7&&(!Number.isSafeInteger(Number(data.qty))||Number(data.qty)<1)){$('err').textContent='Escribe una cantidad entera de piezas.';return}
  go(pos+1);
 };

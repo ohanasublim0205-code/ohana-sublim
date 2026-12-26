@@ -23,7 +23,7 @@ button,.cta{appearance:none;border:1px solid #4d5276;font:inherit;font-weight:75
 .summary{display:block;text-align:left;width:100%;margin:8px 0;font-weight:400;overflow-wrap:anywhere;white-space:pre-wrap}
 .summary b{display:block;color:#4ce2ff;margin-bottom:4px}.summary span{float:right;color:#ff89d9;font-size:14px}
 @media(max-width:550px){.grid{grid-template-columns:1fr}header{font-size:14px}button,.cta{padding:11px 13px}.choice{min-height:48px;padding:10px}main{padding-top:20px}}
-.photo{border:1px dashed #667097;padding:10px;border-radius:14px;text-align:center}.photo img{display:block;object-fit:contain;width:100%;height:145px;margin-bottom:8px}.photo button{font-size:14px;margin:3px;padding:10px;color:#52e2ff}button:disabled{opacity:.55}a{overflow-wrap:anywhere}#body p{overflow-wrap:anywhere}</style></head>
+.photo{border:1px dashed #667097;padding:10px;border-radius:14px;text-align:center}.photo img{display:block;object-fit:contain;width:100%;height:145px;margin-bottom:8px}.photo button{font-size:14px;margin:3px;padding:10px;color:#52e2ff}button:disabled{opacity:.55}a{overflow-wrap:anywhere}#body p{overflow-wrap:anywhere}[hidden]{display:none!important}</style></head>
 <body><header><div><img src="assets/ohana-logo.png" alt="">OHANA SUBLIM</div><a href="tienda.html">← Tienda</a></header>
 <main><h1>Personalizable<span style="color:#ff29b7">.</span></h1>
 <p>Cuéntanos tu idea y te cotizamos por WhatsApp. El precio depende del diseño y la cantidad. Aquí no se realiza ningún cobro.</p>
@@ -43,7 +43,7 @@ const groups=[
 ];
 const $=id=>document.getElementById(id),answers=groups.map(()=>[]),data={qty:'1'};
 let pos=0;
-const endpoint='',destination='ohanasublim@gmail.com',photos=[null,null];
+const endpoint='https://script.google.com/macros/s/AKfycbyeThewaK163O5XHPgWX1H79xdEnUU23qb-_lf-XHZ10CHLgTYmzuJRqmzadf0bNEQ8/exec',destination='ohanasublim@gmail.com',photos=[null,null];
 const refId='COT-'+crypto.randomUUID().replaceAll('-','').slice(0,16).toUpperCase();
 const ticket=()=>String(data.folio||'').trim().toUpperCase();
 function photoBox(parent,editable){
@@ -82,22 +82,20 @@ function reviewMail(body,nav){
  el('p',body,'Folio de cotización '+refId+(ticket()?' · Pedido indicado '+ticket():'')+' · '+selected.length+' de 2 fotos');
  photoBox(body,false);
  if(!selected.length)return;
- const details=el('p',body,endpoint?'Al finalizar, enviaremos las fotos y tus respuestas a '+destination+'. Después puedes continuar por WhatsApp.':'Envío manual a '+destination+'. Abre el correo, adjunta las fotos de tu dispositivo y pulsa Enviar. El folio ya está incluido.');
- if(!endpoint){
- const mail=el('a',body,'Preparar correo ↗');mail.href='mailto:'+destination+'?subject='+encodeURIComponent('Personalizable '+(ticket()||refId))+'&body='+encodeURIComponent(message());return;
- }
+ const details=el('p',body,'Pulsa «Finalizar y enviar fotos» para enviar tus imágenes, respuestas y folio a '+destination+'. Después podrás continuar por WhatsApp.');
+ details.setAttribute('role','status');
  const btn=el('button',nav,'Finalizar y enviar fotos');btn.className='cta';btn.type='button';
  btn.onclick=async()=>{
- const controls=Array.from($('custom').querySelectorAll('button'));controls.forEach(x=>x.disabled=true);
+ const wa=nav.querySelector("a");wa.hidden=true;const controls=Array.from($('custom').querySelectorAll('button'));controls.forEach(x=>x.disabled=true);
  btn.textContent='Enviando…';$('err').textContent='';
  try{
  const payload={id:refId,ticket:ticket(),text:message(),photos:await Promise.all(selected.map(encodeFile))};
  const res=await fetch(endpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify(payload),signal:AbortSignal.timeout(90000)});
  const result=await res.json();
  if(!res.ok||!result.ok||result.id!==refId)throw Error();
- details.textContent='Envío aceptado para '+destination+' · '+refId+'. Guarda el folio y continúa por WhatsApp.';btn.textContent='Fotos enviadas ✓';
+ wa.hidden=false;wa.textContent='Continuar por WhatsApp ↗';details.textContent='Envío aceptado para '+destination+' · '+refId+'. Guarda el folio y continúa por WhatsApp.';btn.textContent='Fotos enviadas ✓';
  controls.filter(x=>x.textContent==='Copiar solicitud').forEach(x=>x.disabled=false);
- }catch{controls.forEach(x=>x.disabled=false);btn.textContent='Reintentar envío';$('err').textContent='No se pudo confirmar el envío. Conserva el folio '+refId+' y reintenta o consulta por WhatsApp.'}
+ }catch{wa.hidden=false;wa.textContent="Consultar por WhatsApp ↗";controls.forEach(x=>x.disabled=false);btn.textContent='Reintentar envío';$('err').textContent='No se pudo confirmar el envío. Conserva el folio '+refId+' y reintenta o consulta por WhatsApp.'}
  };
 }
 
@@ -145,7 +143,7 @@ function render(){
  el('p',body,'Toca cualquier respuesta para editarla. Conserva tu folio para dar seguimiento.');
  values().forEach((v,i)=>{const b=el('button',body);b.type='button';b.className='summary';el('span',b,'Editar');el('b',b,groups[i][1]);b.append(document.createTextNode(v));b.onclick=()=>go(i)});
  reviewMail(body,nav);
- const send=el('a',nav,'Cotizar por WhatsApp ↗');send.className='cta';send.target='_blank';send.rel='noopener noreferrer';send.href='https://wa.me/5217776149962?text='+encodeURIComponent(message());
+ const send=el('a',nav,'Cotizar por WhatsApp ↗');send.className='cta';send.hidden=photos.some(Boolean);send.target='_blank';send.rel='noopener noreferrer';send.href='https://wa.me/5217776149962?text='+encodeURIComponent(message());
  const copy=el('button',body,'Copiar solicitud');copy.type='button';copy.onclick=async()=>{try{await navigator.clipboard.writeText(message());copy.textContent='Copiada ✓'}catch{const t=el('textarea',body);t.value=message();t.select()}};
  return;
  }

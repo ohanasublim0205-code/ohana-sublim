@@ -38,7 +38,7 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 <main class="wrap"><button class="filter" id="clubBtn">Mi cuenta</button><a href="index.html" class="eyebrow">← Inicio</a>
 <div id="tracking" hidden role="status"><p id="trackStatus"></p><button class="filter" id="trackRefresh">Actualizar seguimiento</button></div><button hidden id="lastPurchase" class="filter">Consultar último pedido</button><div class="row heading"><h1>Tienda<span>.</span></h1><input type="search" id="search" placeholder="Buscar producto o diseño…" aria-label="Buscar productos"></div>
 <a href="personalizable.html" style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;margin:18px 0;border:1px solid #71438b;border-radius:17px;background:linear-gradient(110deg,#181733,#2c1540);flex-wrap:wrap"><span><strong style="display:block;font-size:21px;color:#fff"><span style="color:#39dcff">✦</span> Personalizable</strong><span style="color:#d1d3ec;font-size:14px">Elige el artículo y cuéntanos tu diseño. Precio según cotización.</span></span><span class="btn">Crear mi diseño →</span></a>
-<div id="offers"></div><div class="filters" id="filters"><button class="filter" data-id="all" aria-pressed="true">Todo</button><button class="filter" data-id="stars">✦ Destacados</button><button class="filter" data-id="ropa">Playeras y ropa</button><button class="filter" data-id="regalos">Tazas y termos</button><button class="filter" data-id="etiquetas">Etiquetas y stickers</button><button class="filter" data-id="invitaciones">Invitaciones</button><button class="filter" data-id="papeleria">Papelería</button><button class="filter" data-id="cristal">CRISTAL</button><button class="filter" data-id="acrilico">ACRILICO</button><button class="filter" data-id="fav">♥ Favoritos</button></div>
+<a class="filter" style="display:inline-block;margin-bottom:14px" href="cotizacion.html">Consultar mi cotización →</a><div id="offers"></div><div class="filters" id="filters"><button class="filter" data-id="all" aria-pressed="true">Todo</button><button class="filter" data-id="stars">✦ Destacados</button><button class="filter" data-id="ropa">Playeras y ropa</button><button class="filter" data-id="regalos">Tazas y termos</button><button class="filter" data-id="etiquetas">Etiquetas y stickers</button><button class="filter" data-id="invitaciones">Invitaciones</button><button class="filter" data-id="papeleria">Papelería</button><button class="filter" data-id="cristal">CRISTAL</button><button class="filter" data-id="acrilico">ACRILICO</button><button class="filter" data-id="fav">♥ Favoritos</button></div>
 <p id="sync" role="status">Cargando catálogo…</p><p id="changes" role="status"></p><p id="status" role="status"></p><div class="grid" id="list"></div>
 <p>¿Tienes un diseño propio? <a class="ask" href="https://wa.me/5217776149962">Escríbenos por WhatsApp ↗</a></p></main>
 <dialog id="clubBox" aria-labelledby="clubTitle">
@@ -57,7 +57,7 @@ input,select,textarea{color:white;background:var(--bg);border:1px solid #51546f;
 <button class="btn" id="sendEmail" type="button">Enviar confirmación por correo</button>
 <button class="filter" id="backAuth" type="button">Volver al registro</button>
 </div>
-<div id="member" hidden><p id="memberEmail"></p><button id="refreshClub" class="filter">Actualizar</button><button id="leaveClub" class="filter">Cerrar sesión</button></div>
+<div id="member" hidden><p id="memberEmail"></p><a class="filter" href="cotizacion.html#mis">Mis cotizaciones</a><button id="refreshClub" class="filter">Actualizar</button><button id="leaveClub" class="filter">Cerrar sesión</button></div>
 <p role="status" id="clubMessage"></p><div id="history190"></div></dialog>
 <dialog id="detail" aria-labelledby="name"><form id="config">
 <div class="row"><h2 id="name"></h2><button type="button" class="close" aria-label="Cerrar">×</button></div>
@@ -138,6 +138,7 @@ function cartKey204(){return member190?.id?'ohana-cart-v3:'+member190.id:null}
 function switchCart204(session){
  const guest=!member190&&session?cart:[];
  member190=session;
+ try{if(session)sessionStorage.setItem('quoteUser208',JSON.stringify(session));else sessionStorage.removeItem('quoteUser208')}catch{}
  const key=cartKey204();
  cart=key?read(key).filter(x=>x&&Number.isInteger(x.i)&&Number.isInteger(x.q)&&x.q>0&&x.q<=999&&typeof x.detail==='string'):[];
  if(guest.length&&confirm('¿Quieres agregar a tu cuenta los artículos que elegiste como invitado en esta visita?')){
@@ -368,7 +369,7 @@ watchCatalog(rows=>{
   }
   const d=await request('/auth/v1/'+(register?'signup':'token?grant_type=password'),register?{email,password,data:{username,contact_phone:phone}}:{email,password});
   if(register||!d.access_token)return null;
-  const session={token:d.access_token,email,id:d.user.id,username:String(d.user.user_metadata?.username||"").trim().slice(0,32)||email.split("@")[0]};
+  const session={token:d.access_token,phone:d.user.user_metadata?.contact_phone||"",email,id:d.user.id,username:String(d.user.user_metadata?.username||"").trim().slice(0,32)||email.split("@")[0]};
   try{return {session,data:await me(session)}}catch(e){logout(session);throw e}
  }
  async function logout(s){try{await request('/auth/v1/logout?scope=local',{},s)}catch{}}
